@@ -1,0 +1,224 @@
+[
+  {
+    "id": "cp-prod-sample-fr-01",
+    "name": "Élixir De Grasse Eau De Parfum",
+    "slug": "elixir-de-grasse-eau-de-parfum",
+    "mainImage": "/images/products/french-perfume-1.jpg",
+    "additionalImages": [
+      "/images/products/french-perfume.jpg"
+    ],
+    "description": "Handcrafted in our boutique inspired by classical French haute perfumery. Opens with crisp sparkling bergamot from Grasse, unfolding into a romantic heart of Bulgarian rose and iris, cushioned upon a base of rich ambergris and warm bourbon vanilla.",
+    "brandName": "Sajid Hassan French Collection",
+    "originalPerfumeReference": "SH-CUST-FR-01",
+    "perfumeType": "French Perfume",
+    "fragranceFamily": "Floral Woody Amber",
+    "gender": "Unisex",
+    "price": 6000,
+    "isAvailable": true,
+    "stockQuantity": 18,
+    "isFeatured": true,
+    "topNotes": [
+      "Grasse Bergamot",
+      "Lemon"
+    ],
+    "middleNotes": [
+      "Centifolia Rose",
+      "Iris"
+    ],
+    "baseNotes": [
+      "Madagascar Vanilla",
+      "Ambergris"
+    ],
+    "fragranceCharacter": "Floral Woody Amber",
+    "scentDescription": "Luminous Grasse bergamot, velvet centifolia rose, Florentine iris, and Madagascar vanilla.",
+    "longevity": "12 - 16 Hours",
+    "sillage": "Strong / Radiant",
+    "displayOrder": 1,
+    "createdAt": "2026-12-06T13:21:49.226Z"
+  },
+  {
+    "id": "cp-prod-sample-fr-02",
+    "name": "Bleu Majesté Parisian Noir",
+    "slug": "bleu-majeste-parisian-noir",
+    "mainImage": "/images/products/french-perfume-2.jpg",
+    "additionalImages": [
+      "/images/products/imported-perfume.jpg"
+    ],
+    "description": "A distinguished modern French fragrance offering deep charisma and magnetic sophistication. Vibrant top notes of fresh citrus and crushed mint transition into aromatic lavender and pepper, settling into a long-lasting base of Haitian vetiver and dry amber.",
+    "brandName": "Sajid Hassan French Collection",
+    "originalPerfumeReference": "SH-CUST-FR-02",
+    "perfumeType": "French Perfume",
+    "fragranceFamily": "Fresh Aromatic Woody",
+    "gender": "Unisex",
+    "price": 6800,
+    "isAvailable": true,
+    "stockQuantity": 14,
+    "isFeatured": true,
+    "topNotes": [
+      "Grasse Bergamot",
+      "Lemon"
+    ],
+    "middleNotes": [
+      "Centifolia Rose",
+      "Iris"
+    ],
+    "baseNotes": [
+      "Madagascar Vanilla",
+      "Ambergris"
+    ],
+    "fragranceCharacter": "Fresh Aromatic Woody",
+    "scentDescription": "Crisp Italian lemon, aromatic French lavender, cedarwood, and smoky ambergris.",
+    "longevity": "12 - 16 Hours",
+    "sillage": "Strong / Radiant",
+    "displayOrder": 2,
+    "createdAt": "2026-12-06T13:21:49.226Z"
+  },
+  {
+    "id": "cp-prod-sample-fr-03",
+    "name": "Mon Amour Floral Sublime",
+    "slug": "mon-amour-floral-sublime",
+    "mainImage": "/images/products/french-perfume-3.jpg",
+    "additionalImages": [
+      "/images/products/french-perfume.jpg"
+    ],
+    "description": "An intoxicating feminine bouquet evoking the spring blooming gardens of Versailles. Delicate notes of morning peony, sweet lychee, and fresh magnolia rest on a comforting foundation of white musk, creating a radiant and unforgettable scent bubble.",
+    "brandName": "Sajid Hassan French Collection",
+    "originalPerfumeReference": "SH-CUST-FR-03",
+    "perfumeType": "French Perfume",
+    "fragranceFamily": "Fruity Floral Musky",
+    "gender": "Unisex",
+    "price": 4875,
+    "isAvailable": true,
+    "stockQuantity": 22,
+    "isFeatured": true,
+    "topNotes": [
+      "Grasse Bergamot",
+      "Lemon"
+    ],
+    "middleNotes": [
+      "Centifolia Rose",
+      "Iris"
+    ],
+    "baseNotes": [
+      "Madagascar Vanilla",
+      "Ambergris"
+    ],
+    "fragranceCharacter": "Fruity Floral Musky",
+    "scentDescription": "Romantic French white florals, juicy lychee, peony petals, and silky cashmere musk.",
+    "longevity": "12 - 16 Hours",
+    "sillage": "Strong / Radiant",
+    "displayOrder": 3,
+    "createdAt": "2026-12-06T13:21:49.226Z"
+  },
+  {
+    "id": "cp-prod-sample-ar-01",
+    "name": "Royal Cambodi Oud Sublime",
+    "slug": "royal-cambodi-oud-sublime",
+    "mainImage": "/images/products/arabic-perfume-1.jpg",
+    "additionalImages": [
+      "/images/products/arabic-perfume.jpg"
+    ],
+    "description": "A majestic Oriental masterpiece honoring authentic Arabian perfumery traditions. Distilled from vintage wild Cambodi agarwood, rich Kashmiri saffron, and deep damask rose petals, this regal creation radiates authority, warmth, and 24+ hour presence.",
+    "brandName": "Sajid Hassan Arabic Collection",
+    "originalPerfumeReference": "SH-CUST-AR-01",
+    "perfumeType": "Arabic Perfume",
+    "fragranceFamily": "Oriental Amber & Oud",
+    "gender": "Unisex",
+    "price": 7600,
+    "isAvailable": true,
+    "stockQuantity": 12,
+    "isFeatured": true,
+    "topNotes": [
+      "Saffron",
+      "Cardamom"
+    ],
+    "middleNotes": [
+      "Taif Rose",
+      "Amber"
+    ],
+    "baseNotes": [
+      "Cambodi Oud",
+      "White Musk"
+    ],
+    "fragranceCharacter": "Oriental Amber & Oud",
+    "scentDescription": "Rare aged Cambodian agarwood, roasted saffron threads, taif rose, and dark golden amber.",
+    "longevity": "18 - 24 Hours",
+    "sillage": "Strong / Radiant",
+    "displayOrder": 4,
+    "createdAt": "2026-12-06T13:21:49.226Z"
+  },
+  {
+    "id": "cp-prod-sample-ar-02",
+    "name": "Miskeen Imperial White Musk",
+    "slug": "miskeen-imperial-white-musk",
+    "mainImage": "/images/products/arabic-perfume-2.jpg",
+    "additionalImages": [
+      "/images/products/attar-oil.jpg"
+    ],
+    "description": "Pure, clean, and celestial. Renowned across the Arabian Gulf as the quintessence of regal elegance. Silky smooth powdery musk with undertones of lotus blossom, gentle vanilla, and crystalline amber that lingers like an invisible silk aura.",
+    "brandName": "Sajid Hassan Arabic Collection",
+    "originalPerfumeReference": "SH-CUST-AR-02",
+    "perfumeType": "Arabic Perfume",
+    "fragranceFamily": "Musky Oriental Powdery",
+    "gender": "Unisex",
+    "price": 5950,
+    "isAvailable": true,
+    "stockQuantity": 20,
+    "isFeatured": true,
+    "topNotes": [
+      "Saffron",
+      "Cardamom"
+    ],
+    "middleNotes": [
+      "Taif Rose",
+      "Amber"
+    ],
+    "baseNotes": [
+      "Cambodi Oud",
+      "White Musk"
+    ],
+    "fragranceCharacter": "Musky Oriental Powdery",
+    "scentDescription": "Crystalline white musk, lily of the valley, soft powdery accords, and golden amber.",
+    "longevity": "18 - 24 Hours",
+    "sillage": "Strong / Radiant",
+    "displayOrder": 5,
+    "createdAt": "2026-12-06T13:21:49.226Z"
+  },
+  {
+    "id": "cp-prod-sample-ar-03",
+    "name": "Mukhallat Al-Sultan Reserve",
+    "slug": "mukhallat-al-sultan-reserve",
+    "mainImage": "/images/products/arabic-perfume-3.jpg",
+    "additionalImages": [
+      "/images/products/oud-bakhoor.jpg"
+    ],
+    "description": "A complex Khaliji blend formulated for royal banquets and high occasions. Notes of sweet green cardamom, Omani frankincense tears, and spiced clove blossom give way to intense dehn al oud and sweet amber resin with commanding sillage.",
+    "brandName": "Sajid Hassan Arabic Collection",
+    "originalPerfumeReference": "SH-CUST-AR-03",
+    "perfumeType": "Arabic Perfume",
+    "fragranceFamily": "Spicy Smoky Oud",
+    "gender": "Unisex",
+    "price": 7216,
+    "isAvailable": true,
+    "stockQuantity": 10,
+    "isFeatured": true,
+    "topNotes": [
+      "Saffron",
+      "Cardamom"
+    ],
+    "middleNotes": [
+      "Taif Rose",
+      "Amber"
+    ],
+    "baseNotes": [
+      "Cambodi Oud",
+      "White Musk"
+    ],
+    "fragranceCharacter": "Spicy Smoky Oud",
+    "scentDescription": "Smoky Hojari frankincense, dark Indonesian patchouli, sweet cardamom, and vintage dehn al oud.",
+    "longevity": "18 - 24 Hours",
+    "sillage": "Strong / Radiant",
+    "displayOrder": 6,
+    "createdAt": "2026-12-06T13:21:49.226Z"
+  }
+]

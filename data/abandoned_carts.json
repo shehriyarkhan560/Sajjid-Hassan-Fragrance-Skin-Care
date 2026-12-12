@@ -1,0 +1,71 @@
+[
+  {
+    "id": "ac-1795869339900",
+    "customerName": "SHEHRIYAR KHAN",
+    "customerPhone": "03103842324",
+    "items": [
+      {
+        "id": "prod-sample-fr-01",
+        "productId": "prod-sample-fr-01",
+        "product": {
+          "id": "prod-sample-fr-01",
+          "name": "Haji Shehriyar khan",
+          "slug": "elixir-de-grasse-eau-de-parfum",
+          "brand": "Sajid Hassan French Collection",
+          "category": "Arabic Perfumes",
+          "categorySlug": "arabic-perfumes",
+          "subcategory": "Arabic Perfumes",
+          "subcategorySlug": "arabic-perfumes",
+          "customPerfumeType": "Arabic Perfume",
+          "isCustomizable": true,
+          "price": 75,
+          "compareAtPrice": 7500,
+          "discountPercentage": 99,
+          "stockQuantity": 200,
+          "shortDescription": "Luminous Grasse bergamot, velvet centifolia rose, Florentine iris, and Madagascar vanilla.",
+          "description": "Handcrafted in our boutique inspired by classical French haute perfumery. Opens with crisp sparkling bergamot from Grasse, unfolding into a romantic heart of Bulgarian rose and iris, cushioned upon a base of rich ambergris and warm bourbon vanilla.",
+          "images": [
+            "/images/products/1795864727746_0_WhatsApp_Image_2026-11-24_at_5_33_29_PM.jpeg",
+            "/images/products/1795864801230_0_WhatsApp_Image_2026-11-24_at_5_35_03_PM.jpeg",
+            "/images/products/1795864812548_0_WhatsApp_Image_2026-11-13_at_4_11_34_PM.jpeg"
+          ],
+          "displayOrder": 5,
+          "isBestSeller": true,
+          "isNewArrival": true,
+          "isFeatured": true,
+          "isActive": true,
+          "fragranceNotes": {
+            "topNotes": [
+              "bargamote"
+            ],
+            "heartNotes": [
+              "rose"
+            ],
+            "baseNotes": [
+              "musk"
+            ],
+            "mainAccords": [
+              "floral woody"
+            ],
+            "fragranceCharacter": "warm",
+            "season": "garmi",
+            "occasion": "sardi"
+          },
+          "details": {
+            "volume": "100 ML",
+            "origin": "France / Ocean Mall Studio",
+            "fragranceFamily": "Floral Woody Amber",
+            "concentration": "Eau de Parfum (24% Oil)"
+          }
+        },
+        "quantity": 3,
+        "unitPrice": 75,
+        "totalPrice": 225
+      }
+    ],
+    "subtotal": 225,
+    "abandonedAt": "2026-11-28T12:35:39.900Z",
+    "recovered": false,
+    "recoveryAttempted": false
+  }
+]

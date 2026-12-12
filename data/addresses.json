@@ -1,0 +1,12 @@
+[
+  {
+    "id": "addr-1795952761344-h5t1",
+    "userId": "usr-1795952759518-bq6vi",
+    "recipientName": "Test Customer",
+    "phone": "0300-9876543",
+    "addressLine": "Flat 4B, Clifton Block 2",
+    "city": "Karachi",
+    "isDefault": true,
+    "createdAt": "2026-11-29T11:46:01.344Z"
+  }
+]

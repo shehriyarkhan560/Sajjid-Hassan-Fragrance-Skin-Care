@@ -1,0 +1,104 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerOrders, saveServerOrder, updateServerOrderStatus } from "@/lib/server-store";
+import { requireAdminFromRequest } from "@/lib/auth-server";
+import { Order, OrderStatus, CourierInfo } from "@/types";
+
+// GET /api/orders - Fetch orders with server-side filtering
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const status = searchParams.get("status");
+    const search = searchParams.get("search")?.toLowerCase();
+    const paymentMethod = searchParams.get("paymentMethod");
+
+    let orders = await getServerOrders();
+
+    if (status && status !== "ALL") {
+      orders = orders.filter((o) => o.orderStatus === status);
+    }
+
+    if (paymentMethod && paymentMethod !== "ALL") {
+      orders = orders.filter((o) => o.paymentMethod.toLowerCase().includes(paymentMethod.toLowerCase()));
+    }
+
+    if (search) {
+      orders = orders.filter(
+        (o) =>
+          o.orderNumber.toLowerCase().includes(search) ||
+          o.customerName.toLowerCase().includes(search) ||
+          o.customerPhone.includes(search) ||
+          o.city.toLowerCase().includes(search)
+      );
+    }
+
+    return NextResponse.json({ success: true, orders });
+  } catch (err: any) {
+    console.error("GET /api/orders error:", err);
+    return NextResponse.json({ success: false, error: err?.message }, { status: 500 });
+  }
+}
+
+// POST /api/orders - Save new customer order with inventory and status tracking
+export async function POST(request: NextRequest) {
+  try {
+    const orderData: Order = await request.json();
+
+    if (!orderData || !orderData.customerName || !orderData.customerPhone) {
+      return NextResponse.json({ error: "Customer details are required" }, { status: 400 });
+    }
+
+    // Attach customerId if logged in via cookie/token and not already set
+    if (!orderData.customerId) {
+      try {
+        const { verifySessionToken } = await import("@/lib/auth-server");
+        const cookieToken = request.cookies.get("sh_auth_token")?.value;
+        if (cookieToken) {
+          const session = verifySessionToken(cookieToken);
+          if (session?.userId) {
+            orderData.customerId = session.userId;
+          }
+        }
+      } catch (e) {
+        // Continue silently if auth parse fails
+      }
+    }
+
+    const saved = await saveServerOrder(orderData);
+    return NextResponse.json({ success: true, order: saved });
+  } catch (err: any) {
+    console.error("POST /api/orders error:", err);
+    return NextResponse.json({ error: err?.message || "Failed to save order" }, { status: 500 });
+  }
+}
+
+// PATCH /api/orders - Update order status, courier info, or notes (Admin only)
+export async function PATCH(request: NextRequest) {
+  try {
+    const auth = requireAdminFromRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+    }
+    const { orderId, orderStatus, note, updatedBy, courierInfo } = await request.json();
+
+    if (!orderId || !orderStatus) {
+      return NextResponse.json({ success: false, error: "orderId and orderStatus are required." }, { status: 400 });
+    }
+
+    const updated = await updateServerOrderStatus(
+      orderId,
+      orderStatus as OrderStatus,
+      note,
+      updatedBy,
+      courierInfo as CourierInfo
+    );
+
+    if (!updated) {
+      return NextResponse.json({ success: false, error: "Order not found." }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true, order: updated });
+  } catch (err: any) {
+    console.error("PATCH /api/orders error:", err);
+    return NextResponse.json({ success: false, error: err?.message }, { status: 500 });
+  }
+}

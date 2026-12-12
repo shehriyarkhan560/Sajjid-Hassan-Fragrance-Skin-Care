@@ -1,0 +1,243 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-black: #0B0B0D;
+  --color-gold: #C8A96A;
+  --color-gold-light: #E1CD9D;
+  --color-ivory: #F6F1E8;
+  --color-espresso: #2B211B;
+  --color-beige: #D8CFC1;
+}
+
+/* ─────────────────────────────────── */
+/* BASE / RESET                        */
+/* ─────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  /*
+   * NOTE: overflow-x:hidden on <html> is intentional for horizontal
+   * scroll prevention. We do NOT set it on <header> — that would clip
+   * absolutely-positioned dropdown menus that extend below the header.
+   */
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--color-ivory);
+  color: var(--color-black);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  overflow-x: hidden;
+  min-width: 320px;
+}
+
+img,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+/* ─────────────────────────────────── */
+/* CUSTOM SCROLLBAR                    */
+/* ─────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0B0B0D;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #C8A96A;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #E1CD9D;
+}
+
+/* Hide scrollbar for horizontal scroll bars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ─────────────────────────────────── */
+/* ANIMATIONS                          */
+/* ─────────────────────────────────── */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.2s ease-out forwards;
+}
+
+/* ─────────────────────────────────── */
+/* HEADER — NO OVERFLOW CLIP!          */
+/* ─────────────────────────────────── */
+/*
+ * IMPORTANT: Do NOT set overflow:hidden on <header>.
+ * Setting overflow-x:hidden on a positioned parent causes browsers to
+ * also clip overflow-y, which hides absolutely-positioned dropdown menus
+ * that extend below the header element.
+ *
+ * Horizontal overflow on the header is prevented by the inner container's
+ * max-width and padding instead.
+ */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  /* overflow must remain visible so dropdowns are not clipped */
+}
+
+/* Nav text does not wrap */
+nav a,
+nav button {
+  white-space: nowrap;
+}
+
+/* ─────────────────────────────────── */
+/* DROPDOWN MENUS — MUST STAY VISIBLE  */
+/* ─────────────────────────────────── */
+/*
+ * Dropdowns use position:absolute and appear below the header.
+ * They must NOT have any clipping ancestor above them.
+ * z-index:50 keeps them above page content.
+ */
+.nav-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 50;
+  min-width: 200px;
+}
+
+/* ─────────────────────────────────── */
+/* PRODUCT GRID RESPONSIVE             */
+/* ─────────────────────────────────── */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (min-width: 480px) {
+  .product-grid { gap: 1rem; }
+}
+
+@media (min-width: 640px) {
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+}
+
+/* ─────────────────────────────────── */
+/* SECTION VERTICAL SPACING            */
+/* ─────────────────────────────────── */
+.section-padding {
+  padding-top: 2.5rem;
+  padding-bottom: 2.5rem;
+}
+
+@media (min-width: 640px) {
+  .section-padding {
+    padding-top: 4rem;
+    padding-bottom: 4rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .section-padding {
+    padding-top: 5rem;
+    padding-bottom: 5rem;
+  }
+}
+
+/* ─────────────────────────────────── */
+/* FOOTER                              */
+/* ─────────────────────────────────── */
+footer {
+  overflow-x: hidden;
+}
+
+/* ─────────────────────────────────── */
+/* IMAGES                              */
+/* ─────────────────────────────────── */
+img {
+  max-width: 100%;
+  display: block;
+}
+
+/* ─────────────────────────────────── */
+/* BUTTON TOUCH TARGETS (MOBILE)       */
+/* ─────────────────────────────────── */
+@media (max-width: 767px) {
+  button,
+  a[role="button"] {
+    min-height: 40px;
+  }
+}
+
+/* ─────────────────────────────────── */
+/* LUXURY DESIGN TOKENS & UTILITIES    */
+/* ─────────────────────────────────── */
+.shadow-gold {
+  box-shadow: 0 4px 20px -2px rgba(200, 169, 106, 0.25);
+}
+
+.shadow-gold-lg {
+  box-shadow: 0 10px 30px -4px rgba(200, 169, 106, 0.35);
+}
+
+.border-gold-glow {
+  border: 1px solid rgba(200, 169, 106, 0.4);
+  box-shadow: 0 0 15px rgba(200, 169, 106, 0.15);
+}
+
+.gold-gradient-text {
+  background: linear-gradient(135deg, #F6F1E8 0%, #C8A96A 50%, #E1CD9D 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}

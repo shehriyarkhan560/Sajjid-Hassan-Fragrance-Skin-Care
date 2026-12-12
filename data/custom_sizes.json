@@ -1,0 +1,29 @@
+[
+  {
+    "id": "size-30ml",
+    "sizeMl": 30,
+    "label": "30 ML",
+    "price": 500,
+    "isAvailable": true,
+    "description": "Compact travel & signature discovery flacon fill.",
+    "displayOrder": 1
+  },
+  {
+    "id": "size-50ml",
+    "sizeMl": 50,
+    "label": "50 ML",
+    "price": 800,
+    "isAvailable": true,
+    "description": "Classic boutique everyday luxury perfume volume.",
+    "displayOrder": 2
+  },
+  {
+    "id": "size-100ml",
+    "sizeMl": 100,
+    "label": "100 ML",
+    "price": 1400,
+    "isAvailable": true,
+    "description": "Grand prestige full-size signature perfume fill.",
+    "displayOrder": 3
+  }
+]

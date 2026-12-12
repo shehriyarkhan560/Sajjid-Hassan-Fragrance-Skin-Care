@@ -1,0 +1,110 @@
+[
+  {
+    "id": "oil-30-6ml",
+    "sizeId": "size-30ml",
+    "sizeMl": 30,
+    "quantityMl": 6,
+    "quantityLabel": "6 ML Concentrate",
+    "concentrationLabel": "6 ML Pure Oil Concentrate",
+    "price": 600,
+    "isAvailable": true,
+    "description": "6 ML pure perfume oil concentrate for 30 ML bottle.",
+    "displayOrder": 1
+  },
+  {
+    "id": "oil-30-12ml",
+    "sizeId": "size-30ml",
+    "sizeMl": 30,
+    "quantityMl": 12,
+    "quantityLabel": "12 ML Concentrate",
+    "concentrationLabel": "12 ML Pure Oil Concentrate",
+    "price": 1200,
+    "isAvailable": true,
+    "description": "12 ML pure perfume oil concentrate for 30 ML bottle.",
+    "displayOrder": 2
+  },
+  {
+    "id": "oil-30-18ml",
+    "sizeId": "size-30ml",
+    "sizeMl": 30,
+    "quantityMl": 18,
+    "quantityLabel": "18 ML Concentrate",
+    "concentrationLabel": "18 ML Pure Oil Concentrate",
+    "price": 1800,
+    "isAvailable": true,
+    "description": "18 ML pure perfume oil concentrate for 30 ML bottle.",
+    "displayOrder": 3
+  },
+  {
+    "id": "oil-50-12ml",
+    "sizeId": "size-50ml",
+    "sizeMl": 50,
+    "quantityMl": 12,
+    "quantityLabel": "12 ML Concentrate",
+    "concentrationLabel": "12 ML Pure Oil Concentrate",
+    "price": 1200,
+    "isAvailable": true,
+    "description": "12 ML pure perfume oil concentrate for 50 ML bottle.",
+    "displayOrder": 1
+  },
+  {
+    "id": "oil-50-24ml",
+    "sizeId": "size-50ml",
+    "sizeMl": 50,
+    "quantityMl": 24,
+    "quantityLabel": "24 ML Concentrate",
+    "concentrationLabel": "24 ML Pure Oil Concentrate",
+    "price": 2200,
+    "isAvailable": true,
+    "description": "24 ML pure perfume oil concentrate for 50 ML bottle.",
+    "displayOrder": 2
+  },
+  {
+    "id": "oil-50-38ml",
+    "sizeId": "size-50ml",
+    "sizeMl": 50,
+    "quantityMl": 38,
+    "quantityLabel": "38 ML Concentrate",
+    "concentrationLabel": "38 ML Pure Oil Concentrate",
+    "price": 3400,
+    "isAvailable": true,
+    "description": "38 ML pure perfume oil concentrate for 50 ML bottle.",
+    "displayOrder": 3
+  },
+  {
+    "id": "oil-100-24ml",
+    "sizeId": "size-100ml",
+    "sizeMl": 100,
+    "quantityMl": 24,
+    "quantityLabel": "24 ML Concentrate",
+    "concentrationLabel": "24 ML Pure Oil Concentrate",
+    "price": 2200,
+    "isAvailable": true,
+    "description": "24 ML pure perfume oil concentrate for 100 ML bottle.",
+    "displayOrder": 1
+  },
+  {
+    "id": "oil-100-48ml",
+    "sizeId": "size-100ml",
+    "sizeMl": 100,
+    "quantityMl": 48,
+    "quantityLabel": "48 ML Concentrate",
+    "concentrationLabel": "48 ML Pure Oil Concentrate",
+    "price": 4200,
+    "isAvailable": true,
+    "description": "48 ML pure perfume oil concentrate for 100 ML bottle.",
+    "displayOrder": 2
+  },
+  {
+    "id": "oil-100-72ml",
+    "sizeId": "size-100ml",
+    "sizeMl": 100,
+    "quantityMl": 72,
+    "quantityLabel": "72 ML Concentrate",
+    "concentrationLabel": "72 ML Pure Oil Concentrate",
+    "price": 6000,
+    "isAvailable": true,
+    "description": "72 ML pure perfume oil concentrate for 100 ML bottle.",
+    "displayOrder": 3
+  }
+]

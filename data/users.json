@@ -1,0 +1,37 @@
+[
+  {
+    "id": "admin-sajid-hassan",
+    "email": "admin@sajidhassan.pk",
+    "fullName": "Sajid Hassan (Administrator)",
+    "phone": "0321-2378401",
+    "whatsapp": "03212378401",
+    "role": "admin",
+    "passwordHash": "d6bd23b4ad8da7a34beb260556102f811becb59f3182aff3394ceafe8f677e87545c0295bf41751148d45eb2fb552f609cad62d13ba0a2e935d1121e9e9c0567",
+    "salt": "34131b3003b12b2db6bae63128ba01d2",
+    "createdAt": "2026-11-29T11:45:59.488Z"
+  },
+  {
+    "id": "usr-ayesha-khan",
+    "email": "ayesha.khan@example.com",
+    "fullName": "Ayesha Khan",
+    "phone": "0300-1234567",
+    "whatsapp": "03001234567",
+    "role": "customer",
+    "passwordHash": "b3e6cad6e0182daa0ea57b028e48d784ac50728660f5a0d16269ade52306bc7e0d491513fae55cbb009393bd72b2c9fed996cdf70745eaf2a530c1628298c79b",
+    "salt": "92fcd757b8b238486b01858fba075739",
+    "createdAt": "2026-11-29T11:45:59.502Z"
+  },
+  {
+    "id": "usr-1795952759518-bq6vi",
+    "fullName": "Test Customer",
+    "email": "test_1795952758937@example.com",
+    "phone": "0300-9876543",
+    "whatsapp": "03009876543",
+    "role": "customer",
+    "passwordHash": "e5bc0fc7aad99900a13c3ff538192aa92cf7beb15a9b05e3426a49e9e5b30fe40429da74b8e7d6ccedd032d03479830fd83e958bd4648deabd69aa45da662338",
+    "salt": "fb95e6b039a6d345bf6ded53e03d0bbf",
+    "createdAt": "2026-11-29T11:45:59.519Z",
+    "lastLoginAt": "2026-11-29T11:46:02.546Z",
+    "updatedAt": "2026-11-29T11:46:02.464Z"
+  }
+]

@@ -1,0 +1,35 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.js
+
+# Node portable tools and cache
+/.bin
+/.cache
+
+# Testing
+/coverage
+
+# Next.js build output
+/.next/
+/out/
+
+# Production build
+/build
+
+# Misc
+.DS_Store
+*.pem
+*.log
+
+# Local env files
+.env*.local
+.env
+!.env.example
+
+# Vercel & Netlify
+.vercel
+.netlify
+
+# TypeScript
+*.tsbuildinfo

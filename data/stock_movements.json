@@ -1,0 +1,14 @@
+[
+  {
+    "id": "sm-1795869353209-982",
+    "productId": "prod-sample-fr-01",
+    "productName": "Élixir De Grasse Eau De Parfum",
+    "changeType": "sale",
+    "quantityDelta": -3,
+    "previousStock": 18,
+    "newStock": 15,
+    "reason": "Order #SH-2026-2701 placed by SHEHRIYAR KHAN",
+    "orderId": "ord-1795869350601",
+    "timestamp": "2026-11-28T12:35:53.209Z"
+  }
+]

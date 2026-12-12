@@ -1,0 +1,59 @@
+[
+  {
+    "id": "pm-cod",
+    "type": "cod",
+    "name": "Cash on Delivery (COD)",
+    "instructions": "Pay in cash upon physical package delivery at your doorstep anywhere across Pakistan.",
+    "isActive": true,
+    "displayOrder": 1
+  },
+  {
+    "id": "pm-easypaisa",
+    "type": "easypaisa",
+    "name": "EasyPaisa Mobile Wallet",
+    "accountTitle": "Sajid Hassan",
+    "accountNumber": "03212378401",
+    "bankName": "Telenor Microfinance Bank",
+    "instructions": "Send payment via EasyPaisa to 0321-2378401. Enter your Transaction ID / screenshot during or after checkout.",
+    "isActive": true,
+    "displayOrder": 2
+  },
+  {
+    "id": "pm-jazzcash",
+    "type": "jazzcash",
+    "name": "JazzCash Mobile Account",
+    "accountTitle": "Sajid Hassan",
+    "accountNumber": "03212378401",
+    "bankName": "Mobilink Microfinance Bank",
+    "instructions": "Transfer to JazzCash account 0321-2378401. Please keep your SMS Transaction ID handy for verification.",
+    "isActive": true,
+    "displayOrder": 3
+  },
+  {
+    "id": "pm-meezan",
+    "type": "bank",
+    "name": "Meezan Bank Ltd (Direct Bank Transfer)",
+    "accountTitle": "SAJID HASSAN LUXURY PERFUMES",
+    "accountNumber": "0101010928374",
+    "bankName": "Meezan Bank Ltd",
+    "iban": "PK92MEZN000101010928374",
+    "branchName": "Ocean Mall Clifton Branch, Karachi",
+    "instructions": "Transfer using any online banking app or ATM. Account Title: SAJID HASSAN LUXURY PERFUMES. IBAN: PK92MEZN000101010928374.",
+    "isActive": true,
+    "displayOrder": 4
+  },
+  {
+    "id": "pm-gateway-payfast",
+    "type": "gateway",
+    "name": "Debit / Credit Card (PayFast Online Gateway)",
+    "instructions": "Pay securely with Visa, MasterCard, UnionPay, or PayPak through PayFast 3D Secure Pakistan payment gateway.",
+    "isActive": true,
+    "displayOrder": 5,
+    "gatewayConfig": {
+      "provider": "payfast",
+      "merchantId": "MERCHANT_SH_2026",
+      "securedKeyMasked": "******************3421",
+      "testMode": true
+    }
+  }
+]
