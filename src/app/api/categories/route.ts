@@ -17,15 +17,27 @@ export async function GET() {
     const categories = getHierarchicalCategories();
     const { categoryCounts, subcategoryCounts } = getCategoryAndSubcategoryProductCounts();
 
-    // Attach computed live item counts to each category and subcategory
-    const enriched = categories.map((cat) => ({
-      ...cat,
-      itemCount: categoryCounts[cat.name] || categoryCounts[cat.slug] || 0,
-      subcategories: (cat.subcategories || []).map((sub) => ({
-        ...sub,
-        itemCount: subcategoryCounts[sub.name] || subcategoryCounts[sub.slug] || 0,
-      })),
-    }));
+    // Attach computed live item counts to each category and subcategory, sorted by displayOrder
+    const enriched = [...categories]
+      .sort((a, b) => (a.displayOrder ?? 99) - (b.displayOrder ?? 99))
+      .map((cat) => {
+        const mappedSubcategories = (cat.subcategories || [])
+          .sort((a, b) => (a.displayOrder ?? 99) - (b.displayOrder ?? 99))
+          .map((sub) => ({
+            ...sub,
+            itemCount: subcategoryCounts[sub.name] || subcategoryCounts[sub.slug] || 0,
+          }));
+        const directCount = categoryCounts[cat.slug] ?? categoryCounts[cat.name] ?? 0;
+        const subAggregate = mappedSubcategories.reduce((sum, sub) => {
+          if (sub.slug === cat.slug || sub.name === cat.name) return sum;
+          return sum + (categoryCounts[sub.slug] ?? categoryCounts[sub.name] ?? 0);
+        }, 0);
+        return {
+          ...cat,
+          itemCount: directCount + subAggregate,
+          subcategories: mappedSubcategories,
+        };
+      });
 
     return NextResponse.json({
       success: true,

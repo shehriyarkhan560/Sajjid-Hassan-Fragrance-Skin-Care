@@ -1,40 +1,71 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
   Sparkles,
   ArrowRight,
-  ShieldCheck,
+  ChevronLeft,
+  ChevronRight,
   Truck,
   MapPin,
   Clock,
-  Heart,
-  ShoppingBag,
   MessageCircle,
-  Flame,
   Award,
 } from "lucide-react";
-import { getAllProducts, getAllCategories, syncProductsFromServer } from "@/lib/store";
+import { getAllProducts, syncProductsFromServer } from "@/lib/store";
+import { INITIAL_HIERARCHICAL_CATEGORIES } from "@/lib/data/hierarchical-categories";
 import { Product, Category } from "@/types";
-import { ProductCard } from "@/components/product/ProductCard";
-import { CustomizedPerfumeCard } from "@/components/product/CustomizedPerfumeCard";
 import { ProductSlider } from "@/components/product/ProductSlider";
 import { PromotionalBannerSlider } from "@/components/home/PromotionalBannerSlider";
 import { createWhatsAppChatUrl, STORE_PHONE_DISPLAY, STORE_ADDRESS } from "@/lib/utils";
 
+const getFeaturedMasterCategories = (list: Category[]): Category[] =>
+  [...list]
+    .filter((c) => c.isActive !== false && Boolean(c.featured))
+    .sort((a, b) => (a.displayOrder ?? 99) - (b.displayOrder ?? 99));
+
 export default function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [customFragranceTab, setCustomFragranceTab] = useState<"French Perfume" | "Arabic Perfume">("French Perfume");
+  const [categories, setCategories] = useState<Category[]>(() =>
+    getFeaturedMasterCategories(INITIAL_HIERARCHICAL_CATEGORIES)
+  );
+  const catScrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollCatLeft, setCanScrollCatLeft] = useState(false);
+  const [canScrollCatRight, setCanScrollCatRight] = useState(false);
+
+  const checkCategoryScroll = () => {
+    const el = catScrollRef.current;
+    if (!el) return;
+    setCanScrollCatLeft(el.scrollLeft > 8);
+    setCanScrollCatRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+  };
+
+  const scrollCategories = (direction: "left" | "right") => {
+    const el = catScrollRef.current;
+    if (!el) return;
+    const amount = Math.max(240, el.clientWidth * 0.65);
+    el.scrollBy({
+      left: direction === "left" ? -amount : amount,
+      behavior: "smooth",
+    });
+  };
 
   useEffect(() => {
     setProducts(getAllProducts().filter((p) => p.isActive !== false));
-    setCategories(getAllCategories());
     syncProductsFromServer(true).then((list) =>
       setProducts(list.filter((p) => p.isActive !== false))
     );
+
+    fetch("/api/categories", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.categories)) {
+          setCategories(getFeaturedMasterCategories(data.categories));
+        }
+      })
+      .catch(() => {});
 
     const handleUpdate = () => {
       setProducts(getAllProducts().filter((p) => p.isActive !== false));
@@ -43,28 +74,15 @@ export default function HomePage() {
     return () => window.removeEventListener("sh_products_updated", handleUpdate);
   }, []);
 
+  useEffect(() => {
+    checkCategoryScroll();
+    window.addEventListener("resize", checkCategoryScroll);
+    return () => window.removeEventListener("resize", checkCategoryScroll);
+  }, [categories]);
+
   const bestSellers = products.filter((p) => p.isBestSeller).slice(0, 8);
   const newArrivals = products.filter((p) => p.isNewArrival || p.isFeatured).slice(0, 8);
   const bakhoorProducts = products.filter((p) => p.categorySlug === "bakhoor-and-burners" || p.categorySlug === "home-fragrance").slice(0, 4);
-  const beautyProducts = products.filter((p) => p.categorySlug === "skin-care" || p.categorySlug === "hair-care").slice(0, 4);
-
-  const frenchCustomSamples = products.filter(
-    (p) =>
-      p.category === "French Perfumes" ||
-      p.categorySlug === "french-perfumes" ||
-      p.subcategory === "French Perfumes" ||
-      p.subcategorySlug === "french-perfumes" ||
-      p.customPerfumeType === "French Perfume"
-  );
-
-  const arabicCustomSamples = products.filter(
-    (p) =>
-      p.category === "Arabic Perfumes" ||
-      p.categorySlug === "arabic-perfumes" ||
-      p.subcategory === "Arabic Perfumes" ||
-      p.subcategorySlug === "arabic-perfumes" ||
-      p.customPerfumeType === "Arabic Perfume"
-  );
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -159,58 +177,71 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* SECTION 2: SHOP BY CATEGORY (Warm Ivory Background) */}
-      <section className="py-20 bg-brand-ivory">
+      {/* SECTION 2: SHOP BY CATEGORY (Circular Horizontal Scrolling Row) */}
+      <section className="py-14 sm:py-16 bg-brand-ivory">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-14">
+          <div className="text-center max-w-2xl mx-auto mb-10">
             <span className="text-xs uppercase font-bold tracking-widest text-brand-gold-dark block mb-2">
               Curated Collections
             </span>
-            <h2 className="font-serif text-3xl sm:text-4xl font-bold text-brand-black">
+            <h2 className="font-serif text-2xl sm:text-3xl md:text-4xl font-bold text-brand-black">
               EXPLORE OUR MASTER CATEGORIES
             </h2>
             <div className="w-16 h-0.5 bg-brand-gold mx-auto my-3" />
-            <p className="text-xs sm:text-sm text-brand-espresso/70">
-              From aromatic Arabian bakhoors and imported French perfumes to restorative botanical hair & skincare essentials.
-            </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
-            {categories.map((cat) => (
-              <Link
-                key={cat.id}
-                href={`/categories/${cat.slug}`}
-                className="group relative h-48 sm:h-72 rounded-xl sm:rounded-2xl overflow-hidden border border-brand-beige/50 shadow-luxury transition-all duration-500 hover:-translate-y-1.5 hover:shadow-2xl hover:border-brand-gold"
+          <div className="relative max-w-7xl mx-auto px-2 sm:px-8">
+            {canScrollCatLeft && (
+              <button
+                type="button"
+                onClick={() => scrollCategories("left")}
+                aria-label="Scroll categories left"
+                className="hidden sm:flex absolute left-0 top-16 md:top-20 z-10 w-9 h-9 rounded-full bg-white/95 border border-brand-beige shadow-md items-center justify-center text-brand-black hover:bg-brand-gold hover:border-brand-gold transition-all"
               >
-                {/* Background Image */}
-                <Image
-                  src={cat.image}
-                  alt={cat.name}
-                  fill
-                  sizes="(max-width: 640px) 50vw, 33vw"
-                  className="object-cover transition-transform duration-700 group-hover:scale-110"
-                />
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+            )}
 
-                {/* Gradient Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-brand-black/90 via-brand-black/40 to-transparent" />
+            <div
+              ref={catScrollRef}
+              onScroll={checkCategoryScroll}
+              className="overflow-x-auto no-scrollbar scroll-smooth py-2 touch-pan-x"
+              style={{ WebkitOverflowScrolling: "touch" }}
+            >
+              <div className="w-fit mx-auto flex flex-nowrap items-start gap-5 sm:gap-7 lg:gap-9 px-2">
+                {categories.map((cat) => (
+                  <Link
+                    key={cat.id}
+                    href={cat.customLink || `/categories/${cat.slug}`}
+                    className="group flex flex-col items-center shrink-0 w-[116px] sm:w-[152px] md:w-[168px] lg:w-[184px]"
+                  >
+                    <div className="relative w-28 h-28 sm:w-36 sm:h-36 md:w-40 md:h-40 lg:w-44 lg:h-44 rounded-full bg-[#F2F1EC] border border-brand-beige/70 overflow-hidden shadow-sm transition-all duration-300 group-hover:border-brand-gold group-hover:shadow-md">
+                      <Image
+                        src={cat.image}
+                        alt={cat.name}
+                        fill
+                        sizes="(max-width: 640px) 112px, (max-width: 768px) 144px, 176px"
+                        className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                      />
+                    </div>
+                    <h3 className="mt-3 text-center font-sans font-semibold text-xs sm:text-sm md:text-[15px] text-brand-black group-hover:text-brand-gold-dark transition-colors leading-snug line-clamp-2">
+                      {cat.name}
+                    </h3>
+                  </Link>
+                ))}
+              </div>
+            </div>
 
-                {/* Content */}
-                <div className="absolute inset-x-3 sm:inset-x-6 bottom-3 sm:bottom-6 flex flex-col justify-end text-white">
-                  <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-brand-gold mb-0.5 sm:mb-1">
-                    {cat.itemCount || 12}+ Items
-                  </span>
-                  <h3 className="font-serif text-sm sm:text-xl font-bold text-white group-hover:text-brand-gold-light transition-colors line-clamp-1">
-                    {cat.name}
-                  </h3>
-                  <p className="hidden sm:block text-xs text-brand-ivory/70 line-clamp-2 mt-1 mb-3">
-                    {cat.description}
-                  </p>
-                  <span className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-brand-gold group-hover:underline mt-1">
-                    <span>Explore</span> <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-1" />
-                  </span>
-                </div>
-              </Link>
-            ))}
+            {canScrollCatRight && (
+              <button
+                type="button"
+                onClick={() => scrollCategories("right")}
+                aria-label="Scroll categories right"
+                className="hidden sm:flex absolute right-0 top-16 md:top-20 z-10 w-9 h-9 rounded-full bg-white/95 border border-brand-beige shadow-md items-center justify-center text-brand-black hover:bg-brand-gold hover:border-brand-gold transition-all"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
       </section>
@@ -225,126 +256,6 @@ export default function HomePage() {
         viewAllText="View Full Catalog"
         className="bg-brand-ivory-light border-y border-brand-beige/40"
       />
-
-      {/* SECTION 5: CUSTOMIZED PERFUME SECTION – FRENCH & ARABIC PERFUMES */}
-      <section className="py-20 bg-brand-black text-white relative overflow-hidden">
-        {/* Background Decorative Accent */}
-        <div className="absolute inset-0 opacity-15 pointer-events-none">
-          <Image
-            src="/images/brand/store-interior-shelves.jpg"
-            alt="Perfume shelves"
-            fill
-            className="object-cover"
-          />
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-b from-brand-black via-brand-black/95 to-brand-black/90 pointer-events-none" />
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-12">
-          {/* Header & Category Selection Options */}
-          <div className="text-center max-w-3xl mx-auto space-y-4">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand-gold/15 border border-brand-gold/50 text-brand-gold text-xs uppercase tracking-widest font-bold">
-              <Sparkles className="w-3.5 h-3.5" /> Bespoke Fragrance Studio • Ocean Mall, Karachi
-            </div>
-            <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold leading-tight">
-              CUSTOMIZED PERFUME COLLECTION
-            </h2>
-            <div className="w-20 h-0.5 bg-brand-gold mx-auto" />
-            <p className="text-sm sm:text-base text-brand-ivory/80 leading-relaxed font-sans">
-              Choose your olfactory family below. Experience bespoke French florals and Parisian bergamot,
-              or indulge in royal Arabic Cambodi oud and amber blends. Select any sample to customize bottle volume and oil strength.
-            </p>
-
-            {/* The Two Options: French Perfumes vs Arabic Perfumes */}
-            <div className="flex items-center justify-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setCustomFragranceTab("French Perfume")}
-                className={`px-6 py-3 rounded-2xl font-serif font-bold text-xs uppercase tracking-wider transition-all duration-300 flex items-center gap-2 ${
-                  customFragranceTab === "French Perfume"
-                    ? "bg-brand-gold text-brand-black shadow-gold scale-105"
-                    : "bg-white/10 text-brand-ivory hover:bg-white/20 hover:text-white border border-brand-gold/30"
-                }`}
-              >
-                <Sparkles className="w-3.5 h-3.5" /> French Perfumes ({frenchCustomSamples.length} Samples)
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setCustomFragranceTab("Arabic Perfume")}
-                className={`px-6 py-3 rounded-2xl font-serif font-bold text-xs uppercase tracking-wider transition-all duration-300 flex items-center gap-2 ${
-                  customFragranceTab === "Arabic Perfume"
-                    ? "bg-brand-gold text-brand-black shadow-gold scale-105"
-                    : "bg-white/10 text-brand-ivory hover:bg-white/20 hover:text-white border border-brand-gold/30"
-                }`}
-              >
-                <Sparkles className="w-3.5 h-3.5" /> Arabic Perfumes ({arabicCustomSamples.length} Samples)
-              </button>
-            </div>
-          </div>
-
-          {/* Sample Product Cards Display (French or Arabic) */}
-          <div>
-            <div className="flex items-center justify-between mb-6 pb-3 border-b border-brand-gold/20">
-              <span className="text-xs font-bold uppercase tracking-widest text-brand-gold">
-                {customFragranceTab === "French Perfume"
-                  ? "French Perfume Formulations (Parisian Haute Parfumerie)"
-                  : "Arabic Perfume Formulations (Royal Oriental Agarwood & Musk)"}
-              </span>
-
-              <Link
-                href="/custom-perfume"
-                className="text-xs uppercase tracking-wider text-brand-gold hover:text-brand-gold-light font-bold flex items-center gap-1 transition-colors"
-              >
-                <span>Open Customizer Studio</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-
-            {customFragranceTab === "French Perfume" ? (
-              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
-                {frenchCustomSamples.map((product) => (
-                  <CustomizedPerfumeCard key={product.id} product={product} />
-                ))}
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
-                {arabicCustomSamples.map((product) => (
-                  <CustomizedPerfumeCard key={product.id} product={product} />
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Bottom Promotional Box & WhatsApp CTA */}
-          <div className="bg-white/5 border border-brand-gold/30 rounded-3xl p-6 sm:p-8 backdrop-blur-md flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="space-y-1 text-center md:text-left">
-              <h4 className="font-serif font-bold text-lg text-white">
-                Looking for a 100% Unique Bespoke Concentration?
-              </h4>
-              <p className="text-xs text-brand-ivory/70">
-                Choose between 50 ML or 100 ML bottles with 12 ML, 24 ML, or 48 ML pure oil strength. Longevity up to 24+ hours.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                href="/custom-perfume"
-                className="bg-brand-gold hover:bg-brand-gold-light text-brand-black px-6 py-3.5 rounded-xl font-serif font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-gold flex items-center gap-2"
-              >
-                <Sparkles className="w-4 h-4" /> Start Custom Blending
-              </Link>
-              <a
-                href={createWhatsAppChatUrl("Hello Sajid Hassan team! I want to create a custom signature perfume formula.")}
-                target="_blank"
-                rel="noreferrer"
-                className="border border-emerald-500 text-emerald-400 hover:bg-emerald-600 hover:text-white px-5 py-3.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2"
-              >
-                <MessageCircle className="w-4 h-4" /> WhatsApp Inquiry
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* SECTION 6: BAKHOOR & HOME FRAGRANCE (Horizontal Product Slider) */}
       <ProductSlider

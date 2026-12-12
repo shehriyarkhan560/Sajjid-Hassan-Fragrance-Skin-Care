@@ -37,6 +37,8 @@ export function AdminCategoriesTab({ onCategoryUpdated }: AdminCategoriesTabProp
   const [editingCat, setEditingCat] = useState<HierarchicalCategory | null>(null);
   const [catName, setCatName] = useState("");
   const [catSlug, setCatSlug] = useState("");
+  const [catCustomLink, setCatCustomLink] = useState("");
+  const [catDisplayOrder, setCatDisplayOrder] = useState<number>(1);
   const [catDesc, setCatDesc] = useState("");
   const [catImage, setCatImage] = useState("/images/products/imported-perfume.jpg");
   const [catFeatured, setCatFeatured] = useState(false);
@@ -95,6 +97,8 @@ export function AdminCategoriesTab({ onCategoryUpdated }: AdminCategoriesTabProp
       setEditingCat(cat);
       setCatName(cat.name);
       setCatSlug(cat.slug);
+      setCatCustomLink(cat.customLink || "");
+      setCatDisplayOrder(cat.displayOrder ?? 1);
       setCatDesc(cat.description || "");
       setCatImage(cat.image || "/images/products/imported-perfume.jpg");
       setCatFeatured(Boolean(cat.featured));
@@ -103,6 +107,8 @@ export function AdminCategoriesTab({ onCategoryUpdated }: AdminCategoriesTabProp
       setEditingCat(null);
       setCatName("");
       setCatSlug("");
+      setCatCustomLink("");
+      setCatDisplayOrder(categories.length + 1);
       setCatDesc("");
       setCatImage("/images/products/imported-perfume.jpg");
       setCatFeatured(false);
@@ -126,6 +132,8 @@ export function AdminCategoriesTab({ onCategoryUpdated }: AdminCategoriesTabProp
       id: editingCat?.id,
       name: catName.trim(),
       slug: catSlug.trim() || catName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      customLink: catCustomLink.trim() || undefined,
+      displayOrder: Number(catDisplayOrder) || 1,
       description: catDesc.trim(),
       image: catImage.trim(),
       featured: catFeatured,
@@ -422,7 +430,11 @@ export function AdminCategoriesTab({ onCategoryUpdated }: AdminCategoriesTabProp
                         )}
                       </div>
                       <p className="text-[11px] text-brand-espresso/60 line-clamp-1">
-                        Slug: <code className="text-brand-gold-dark font-mono">/categories/{cat.slug}</code> • {subCount} Subcategories
+                        Order: #{cat.displayOrder ?? "-"} • Link:{" "}
+                        <code className="text-brand-gold-dark font-mono">
+                          {cat.customLink || `/categories/${cat.slug}`}
+                        </code>{" "}
+                        • {subCount} Subcategories
                       </p>
                     </div>
                   </div>
@@ -452,7 +464,7 @@ export function AdminCategoriesTab({ onCategoryUpdated }: AdminCategoriesTabProp
                     </button>
 
                     <Link
-                      href={`/categories/${cat.slug}`}
+                      href={cat.customLink || `/categories/${cat.slug}`}
                       target="_blank"
                       className="p-1.5 hover:bg-white text-brand-espresso/70 hover:text-brand-gold rounded-lg transition-colors"
                       title="View on Storefront"
@@ -594,15 +606,42 @@ export function AdminCategoriesTab({ onCategoryUpdated }: AdminCategoriesTabProp
                 />
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="font-bold uppercase tracking-wider text-brand-black block mb-1">
+                    URL Slug
+                  </label>
+                  <input
+                    type="text"
+                    value={catSlug}
+                    onChange={(e) => setCatSlug(e.target.value)}
+                    placeholder="e.g. skin-care"
+                    className="w-full bg-brand-ivory-light border border-brand-beige rounded-xl p-3 focus:outline-none focus:border-brand-gold font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold uppercase tracking-wider text-brand-black block mb-1">
+                    Display Order
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={catDisplayOrder}
+                    onChange={(e) => setCatDisplayOrder(Number(e.target.value) || 1)}
+                    className="w-full bg-brand-ivory-light border border-brand-beige rounded-xl p-3 focus:outline-none focus:border-brand-gold font-mono"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="font-bold uppercase tracking-wider text-brand-black block mb-1">
-                  URL Slug
+                  Custom Destination Link (Optional)
                 </label>
                 <input
                   type="text"
-                  value={catSlug}
-                  onChange={(e) => setCatSlug(e.target.value)}
-                  placeholder="e.g. skin-care"
+                  value={catCustomLink}
+                  onChange={(e) => setCatCustomLink(e.target.value)}
+                  placeholder="e.g. /custom-perfume (leave blank for /categories/[slug])"
                   className="w-full bg-brand-ivory-light border border-brand-beige rounded-xl p-3 focus:outline-none focus:border-brand-gold font-mono"
                 />
               </div>

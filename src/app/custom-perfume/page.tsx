@@ -595,7 +595,7 @@ function CustomPerfumeContent() {
                 <Ruler className="w-5 h-5 text-brand-gold" />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-3 divide-x divide-brand-beige/70 rounded-2xl border border-brand-beige/70 bg-white overflow-hidden shadow-sm">
                 {sizes.map((sz) => {
                   const isSel = selectedSize?.id === sz.id;
                   return (
@@ -603,20 +603,29 @@ function CustomPerfumeContent() {
                       key={sz.id}
                       type="button"
                       onClick={() => handleSelectSize(sz)}
-                      className={`relative p-5 rounded-2xl border-2 text-center transition-all ${
+                      aria-pressed={isSel}
+                      className={`relative flex flex-col items-center justify-center px-2 pt-5 pb-3.5 sm:px-4 sm:py-4 text-center transition-all cursor-pointer ${
                         isSel
-                          ? "border-brand-gold bg-brand-ivory-light shadow-md"
-                          : "border-brand-beige/40 hover:border-brand-gold/50 bg-white"
+                          ? "bg-brand-black text-brand-gold shadow-inner"
+                          : "bg-white hover:bg-brand-ivory-light text-brand-black"
                       }`}
                     >
                       {isSel && (
-                        <span className="absolute top-3 right-3 w-5 h-5 rounded-full bg-brand-gold text-brand-black flex items-center justify-center">
-                          <Check className="w-3.5 h-3.5 stroke-[3]" />
+                        <span className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-brand-gold text-brand-black flex items-center justify-center">
+                          <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3 stroke-[3]" />
                         </span>
                       )}
-                      <span className="font-serif font-bold text-2xl text-brand-black block">{sz.label}</span>
+                      <span className="font-serif font-bold text-sm sm:text-xl md:text-2xl whitespace-nowrap block">
+                        {sz.label}
+                      </span>
                       {sz.description && (
-                        <span className="text-[11px] text-brand-espresso/70 mt-1.5 block">{sz.description}</span>
+                        <span
+                          className={`hidden sm:block text-[11px] mt-1 leading-snug line-clamp-2 ${
+                            isSel ? "text-brand-ivory/75" : "text-brand-espresso/70"
+                          }`}
+                        >
+                          {sz.description}
+                        </span>
                       )}
                     </button>
                   );
@@ -651,7 +660,7 @@ function CustomPerfumeContent() {
                   No oil concentration options configured for {selectedSize.label}.
                 </p>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-flow-col auto-cols-fr divide-x divide-brand-beige/70 rounded-2xl border border-brand-beige/70 bg-white overflow-hidden shadow-sm">
                   {compatibleOils.map((opt) => {
                     const isSel = selectedOil?.id === opt.id;
                     return (
@@ -659,20 +668,29 @@ function CustomPerfumeContent() {
                         key={opt.id}
                         type="button"
                         onClick={() => setSelectedOil(opt)}
-                        className={`relative p-5 rounded-2xl border-2 text-left transition-all ${
+                        aria-pressed={isSel}
+                        className={`relative flex flex-col items-center justify-center px-1.5 pt-5 pb-3.5 sm:px-4 sm:py-4 text-center transition-all cursor-pointer ${
                           isSel
-                            ? "border-brand-gold bg-brand-ivory-light shadow-md"
-                            : "border-brand-beige/40 hover:border-brand-gold/50 bg-white"
+                            ? "bg-brand-black text-brand-gold shadow-inner"
+                            : "bg-white hover:bg-brand-ivory-light text-brand-black"
                         }`}
                       >
                         {isSel && (
-                          <span className="absolute top-3 right-3 w-5 h-5 rounded-full bg-brand-gold text-brand-black flex items-center justify-center">
-                            <Check className="w-3.5 h-3.5 stroke-[3]" />
+                          <span className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-brand-gold text-brand-black flex items-center justify-center">
+                            <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3 stroke-[3]" />
                           </span>
                         )}
-                        <h4 className="font-serif font-bold text-lg text-brand-black pr-6">{opt.quantityLabel}</h4>
+                        <h4 className="font-serif font-bold text-[11px] sm:text-base md:text-lg leading-tight px-0.5">
+                          {opt.quantityLabel}
+                        </h4>
                         {opt.description && (
-                          <p className="text-[11px] text-brand-espresso/70 mt-1.5 leading-relaxed">{opt.description}</p>
+                          <p
+                            className={`hidden sm:block text-[11px] mt-1 leading-snug line-clamp-2 ${
+                              isSel ? "text-brand-ivory/75" : "text-brand-espresso/70"
+                            }`}
+                          >
+                            {opt.description}
+                          </p>
                         )}
                       </button>
                     );

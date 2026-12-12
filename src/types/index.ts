@@ -210,6 +210,7 @@ export interface Category {
   itemCount?: number;
   isActive?: boolean;
   displayOrder?: number;
+  customLink?: string;
 }
 
 export interface ProductTypeConfig {

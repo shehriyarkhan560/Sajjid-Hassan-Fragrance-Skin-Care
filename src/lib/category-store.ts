@@ -101,6 +101,10 @@ export function saveMainCategory(data: Partial<HierarchicalCategory>): Hierarchi
       ...data,
       name: data.name || categories[existingIdx].name,
       slug,
+      customLink:
+        data.customLink !== undefined
+          ? data.customLink.trim() || undefined
+          : categories[existingIdx].customLink,
       subcategories: categories[existingIdx].subcategories || [],
     };
     result = categories[existingIdx];
@@ -109,6 +113,7 @@ export function saveMainCategory(data: Partial<HierarchicalCategory>): Hierarchi
       id: data.id || `cat-${slug}`,
       name: data.name || "New Category",
       slug,
+      customLink: data.customLink?.trim() || undefined,
       description: data.description || "",
       image: data.image || "/images/products/imported-perfume.jpg",
       featured: data.featured ?? false,

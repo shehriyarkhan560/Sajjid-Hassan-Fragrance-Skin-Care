@@ -11,7 +11,7 @@ export const INITIAL_HIERARCHICAL_CATEGORIES: HierarchicalCategory[] = [
     description: "Imported luxury facial kits, serums, skin polishes, cleansers, creams, gels, and beauty essentials.",
     image: "/images/products/skincare-set.jpg",
     featured: true,
-    displayOrder: 1,
+    displayOrder: 4,
     isActive: true,
     subcategories: [
       {
@@ -283,7 +283,7 @@ export const INITIAL_HIERARCHICAL_CATEGORIES: HierarchicalCategory[] = [
     description: "Herbal hair color shampoos, argan oils, keratin serums, styling wax sticks, and hair growth treatments.",
     image: "/images/products/hair-serum.jpg",
     featured: true,
-    displayOrder: 2,
+    displayOrder: 3,
     isActive: true,
     subcategories: [
       {
@@ -367,7 +367,7 @@ export const INITIAL_HIERARCHICAL_CATEGORIES: HierarchicalCategory[] = [
     description: "High-end French perfumes, royal Arabian blends, concentrated attar oils, and designer deodorants.",
     image: "/images/products/imported-perfume.jpg",
     featured: true,
-    displayOrder: 3,
+    displayOrder: 2,
     isActive: true,
     subcategories: [
       {
@@ -453,12 +453,12 @@ export const INITIAL_HIERARCHICAL_CATEGORIES: HierarchicalCategory[] = [
   // ─────────────────────────────────────────────────────────────
   {
     id: "cat-bakhoor",
-    name: "Bakhoor & Burners",
+    name: "Bakhoor Burner",
     slug: "bakhoor-and-burners",
     description: "Electric gold burners, traditional solid brass mabkharas, Yemeni oud chips, and scented incense tablets.",
     image: "/images/products/bakhoor-burner.jpg",
     featured: true,
-    displayOrder: 4,
+    displayOrder: 1,
     isActive: true,
     subcategories: [
       {
@@ -466,7 +466,7 @@ export const INITIAL_HIERARCHICAL_CATEGORIES: HierarchicalCategory[] = [
         name: "Electric Bakhoor Burners",
         slug: "electric-bakhoor-burners",
         parentId: "cat-bakhoor",
-        parentName: "Bakhoor & Burners",
+        parentName: "Bakhoor Burner",
         description: "Modern thermostat-controlled electric gold, crystal, and ceramic bakhoor burners.",
         displayOrder: 1,
         isActive: true,
@@ -482,7 +482,7 @@ export const INITIAL_HIERARCHICAL_CATEGORIES: HierarchicalCategory[] = [
         name: "Traditional Brass Burners",
         slug: "traditional-brass-burners",
         parentId: "cat-bakhoor",
-        parentName: "Bakhoor & Burners",
+        parentName: "Bakhoor Burner",
         description: "Hand-engraved heavy solid brass and carved wooden charcoal mabkharas.",
         displayOrder: 2,
         isActive: true,
@@ -497,7 +497,7 @@ export const INITIAL_HIERARCHICAL_CATEGORIES: HierarchicalCategory[] = [
         name: "Royal Oud Bakhoor",
         slug: "royal-oud-bakhoor",
         parentId: "cat-bakhoor",
-        parentName: "Bakhoor & Burners",
+        parentName: "Bakhoor Burner",
         description: "Aromatic oud wood chips soaked in pure rose, amber, and musk fragrance oils.",
         displayOrder: 3,
         isActive: true,
@@ -519,8 +519,8 @@ export const INITIAL_HIERARCHICAL_CATEGORIES: HierarchicalCategory[] = [
     slug: "home-fragrance",
     description: "Reed stick room diffusers, luxury soy candles, aroma humidifiers, and ambient room freshener sprays.",
     image: "/images/products/stick-diffuser.jpg",
-    featured: true,
-    displayOrder: 5,
+    featured: false,
+    displayOrder: 6,
     isActive: true,
     subcategories: [
       {
@@ -584,6 +584,43 @@ export const INITIAL_HIERARCHICAL_CATEGORIES: HierarchicalCategory[] = [
           { id: "pt-af-car", name: "Luxury Car Vent Fragrance Diffuser", slug: "luxury-car-vent-fragrance-diffuser" },
           { id: "pt-af-dispenser", name: "Automatic Dispenser Fragrance Refill", slug: "automatic-dispenser-fragrance-refill" },
         ],
+      },
+    ],
+  },
+
+  // ─────────────────────────────────────────────────────────────
+  // 6. CUSTOMIZE YOUR PERFUME
+  // ─────────────────────────────────────────────────────────────
+  {
+    id: "cat-customize-perfume",
+    name: "Customize Your Perfume",
+    slug: "customized-perfumes",
+    customLink: "/custom-perfume",
+    description: "Hand-blended French & Arabic bespoke scents tailored with your chosen bottle volume and oil concentration.",
+    image: "/images/products/custom-perfume.jpg",
+    featured: true,
+    displayOrder: 5,
+    isActive: true,
+    subcategories: [
+      {
+        id: "sub-custom-french",
+        name: "Custom French Perfume",
+        slug: "custom-french-perfume",
+        parentId: "cat-customize-perfume",
+        parentName: "Customize Your Perfume",
+        description: "Personalized Parisian inspirations blended to order.",
+        displayOrder: 1,
+        isActive: true,
+      },
+      {
+        id: "sub-custom-arabic",
+        name: "Custom Arabic Perfume",
+        slug: "custom-arabic-perfume",
+        parentId: "cat-customize-perfume",
+        parentName: "Customize Your Perfume",
+        description: "Personalized oud, musk, and ambergris concentrates blended to order.",
+        displayOrder: 2,
+        isActive: true,
       },
     ],
   },
