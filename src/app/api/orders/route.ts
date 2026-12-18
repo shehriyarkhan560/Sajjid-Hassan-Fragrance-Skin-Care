@@ -1,11 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerOrders, saveServerOrder, updateServerOrderStatus } from "@/lib/server-store";
 import { requireAdminFromRequest } from "@/lib/auth-server";
+import { recordAdminAuditLog } from "@/lib/audit-store";
 import { Order, OrderStatus, CourierInfo } from "@/types";
 
-// GET /api/orders - Fetch orders with server-side filtering
+export const dynamic = "force-dynamic";
+
+// GET /api/orders - Fetch orders with server-side filtering (Admin only to protect customer PII)
 export async function GET(request: NextRequest) {
   try {
+    const auth = requireAdminFromRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+    }
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
     const search = searchParams.get("search")?.toLowerCase();
@@ -95,6 +102,14 @@ export async function PATCH(request: NextRequest) {
     if (!updated) {
       return NextResponse.json({ success: false, error: "Order not found." }, { status: 404 });
     }
+
+    await recordAdminAuditLog({
+      actorEmail: auth.email,
+      action: "UPDATE_ORDER_STATUS",
+      entityType: "order",
+      entityId: updated.id,
+      summary: `Order #${updated.orderNumber} status updated to ${orderStatus}`,
+    });
 
     return NextResponse.json({ success: true, order: updated });
   } catch (err: any) {

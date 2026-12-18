@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { Tag, Plus, Trash2, Edit2, CheckCircle2, Clock, Copy, Save, X, Percent, DollarSign } from "lucide-react";
 import { Coupon } from "@/types";
 import { formatPrice } from "@/lib/utils";
+import { adminFetch } from "@/lib/admin-fetch";
 
 export function AdminCouponsTab() {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
@@ -26,7 +27,7 @@ export function AdminCouponsTab() {
   const fetchCoupons = async () => {
     try {
       setIsLoading(true);
-      const res = await fetch("/api/coupons");
+      const res = await adminFetch("/api/coupons");
       const data = await res.json();
       if (data.success && data.coupons) {
         setCoupons(data.coupons);
@@ -88,9 +89,8 @@ export function AdminCouponsTab() {
     };
 
     try {
-      const res = await fetch("/api/coupons", {
+      const res = await adminFetch("/api/coupons", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       const data = await res.json();
@@ -108,7 +108,7 @@ export function AdminCouponsTab() {
   const handleDeleteCoupon = async (id: string, codeName: string) => {
     if (!confirm(`Are you sure you want to delete coupon '${codeName}'?`)) return;
     try {
-      const res = await fetch(`/api/coupons?id=${id}`, { method: "DELETE" });
+      const res = await adminFetch(`/api/coupons?id=${id}`, { method: "DELETE" });
       const data = await res.json();
       if (data.success) {
         setCoupons(data.coupons);

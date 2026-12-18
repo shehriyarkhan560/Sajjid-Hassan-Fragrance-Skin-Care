@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import { isSupabaseServerConfigured, createServerClient } from "@/lib/supabase/server";
+import { requireAdminFromRequest } from "@/lib/auth-server";
+import { recordAdminAuditLog } from "@/lib/audit-store";
 import { INITIAL_BANNERS } from "@/lib/data/banners";
 import { PromotionalBanner } from "@/types";
 
@@ -70,9 +72,13 @@ export async function GET() {
   }
 }
 
-// POST /api/banners - Upsert banner
+// POST /api/banners - Upsert banner (Admin only)
 export async function POST(request: NextRequest) {
   try {
+    const auth = requireAdminFromRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+    }
     const banner: PromotionalBanner = await request.json();
     if (!banner || !banner.title || !banner.desktopImageUrl) {
       return NextResponse.json({ error: "Banner title and desktop image are required" }, { status: 400 });
@@ -112,6 +118,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    await recordAdminAuditLog({
+      actorEmail: auth.email,
+      action: "SAVE_BANNER",
+      entityType: "banner",
+      entityId: banner.id,
+      summary: `Saved promotional banner "${banner.title}"`,
+    });
+
     return NextResponse.json({ success: true, banner });
   } catch (err: any) {
     console.error("POST /api/banners error:", err);
@@ -119,9 +133,13 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// DELETE /api/banners?id=...
+// DELETE /api/banners?id=... (Admin only)
 export async function DELETE(request: NextRequest) {
   try {
+    const auth = requireAdminFromRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+    }
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
     if (!id) {
@@ -136,6 +154,14 @@ export async function DELETE(request: NextRequest) {
       const supabase = createServerClient();
       await supabase.from("promotional_banners").delete().eq("id", id);
     }
+
+    await recordAdminAuditLog({
+      actorEmail: auth.email,
+      action: "DELETE_BANNER",
+      entityType: "banner",
+      entityId: id,
+      summary: `Deleted promotional banner ${id}`,
+    });
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

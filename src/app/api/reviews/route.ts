@@ -2,8 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { isSupabaseServerConfigured, createServerClient } from "@/lib/supabase/server";
 import { Review } from "@/types";
 import { getAllReviews, saveProductReview } from "@/lib/store";
+import { requireAdminFromRequest } from "@/lib/auth-server";
+import { recordAdminAuditLog } from "@/lib/audit-store";
 import fs from "fs";
 import path from "path";
+
+export const dynamic = "force-dynamic";
 
 const REVIEWS_FILE = path.join(process.cwd(), "data", "reviews.json");
 
@@ -30,6 +34,13 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const productId = searchParams.get("productId");
     const showAll = searchParams.get("all") === "true"; // For admin dashboard
+
+    if (showAll) {
+      const auth = requireAdminFromRequest(request);
+      if (!auth.authorized) {
+        return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+      }
+    }
 
     if (isSupabaseServerConfigured()) {
       const supabase = createServerClient();
@@ -118,9 +129,13 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// PATCH /api/reviews (Approve / Reject review)
+// PATCH /api/reviews (Approve / Reject review - Admin only)
 export async function PATCH(request: NextRequest) {
   try {
+    const auth = requireAdminFromRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+    }
     const { reviewId, isApproved } = await request.json();
     if (!reviewId) {
       return NextResponse.json({ error: "reviewId is required" }, { status: 400 });
@@ -138,6 +153,14 @@ export async function PATCH(request: NextRequest) {
       await supabase.from("reviews").update({ is_approved: Boolean(isApproved) }).eq("id", reviewId);
     }
 
+    await recordAdminAuditLog({
+      actorEmail: auth.email,
+      action: isApproved ? "APPROVE_REVIEW" : "HIDE_REVIEW",
+      entityType: "review",
+      entityId: reviewId,
+      summary: `${isApproved ? "Approved" : "Hidden"} review ${reviewId}`,
+    });
+
     return NextResponse.json({ success: true, reviews: current });
   } catch (err: any) {
     console.error("PATCH /api/reviews error:", err);
@@ -145,9 +168,13 @@ export async function PATCH(request: NextRequest) {
   }
 }
 
-// DELETE /api/reviews?id=...
+// DELETE /api/reviews?id=... (Admin only)
 export async function DELETE(request: NextRequest) {
   try {
+    const auth = requireAdminFromRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+    }
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
     if (!id) return NextResponse.json({ error: "Review id is required" }, { status: 400 });
@@ -160,6 +187,14 @@ export async function DELETE(request: NextRequest) {
       const supabase = createServerClient();
       await supabase.from("reviews").delete().eq("id", id);
     }
+
+    await recordAdminAuditLog({
+      actorEmail: auth.email,
+      action: "DELETE_REVIEW",
+      entityType: "review",
+      entityId: id,
+      summary: `Deleted review ${id}`,
+    });
 
     return NextResponse.json({ success: true, reviews: filtered });
   } catch (err: any) {

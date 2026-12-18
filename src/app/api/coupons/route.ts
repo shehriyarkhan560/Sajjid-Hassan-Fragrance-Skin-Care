@@ -1,10 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerCoupons, saveServerCoupon, deleteServerCoupon } from "@/lib/server-store";
+import { requireAdminFromRequest } from "@/lib/auth-server";
+import { recordAdminAuditLog } from "@/lib/audit-store";
 import { Coupon } from "@/types";
 
-// GET /api/coupons
-export async function GET() {
+export const dynamic = "force-dynamic";
+
+// GET /api/coupons (Admin only)
+export async function GET(request: NextRequest) {
   try {
+    const auth = requireAdminFromRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+    }
     const coupons = await getServerCoupons();
     return NextResponse.json({ success: true, coupons });
   } catch (err: any) {
@@ -13,9 +21,13 @@ export async function GET() {
   }
 }
 
-// POST /api/coupons
+// POST /api/coupons (Admin only)
 export async function POST(request: NextRequest) {
   try {
+    const auth = requireAdminFromRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+    }
     const body: Coupon = await request.json();
 
     if (!body || !body.code || !body.discountValue) {
@@ -27,6 +39,13 @@ export async function POST(request: NextRequest) {
     }
 
     const updated = await saveServerCoupon(body);
+    await recordAdminAuditLog({
+      actorEmail: auth.email,
+      action: "SAVE_COUPON",
+      entityType: "coupon",
+      entityId: body.id,
+      summary: `Saved coupon ${body.code}`,
+    });
     return NextResponse.json({ success: true, coupons: updated, coupon: body });
   } catch (err: any) {
     console.error("POST /api/coupons error:", err);
@@ -34,9 +53,13 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// DELETE /api/coupons?id=...
+// DELETE /api/coupons?id=... (Admin only)
 export async function DELETE(request: NextRequest) {
   try {
+    const auth = requireAdminFromRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+    }
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
 

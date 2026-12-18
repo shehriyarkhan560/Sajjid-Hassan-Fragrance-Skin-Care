@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Sparkles, ShoppingBag, ArrowRight, MessageCircle, Star, Calendar } from "lucide-react";
 import { Product } from "@/types";
-import { getAllProducts } from "@/lib/store";
+import { getAllProducts, syncProductsFromServer } from "@/lib/store";
 import { formatPrice, createWhatsAppChatUrl, generateProductInquiryMessage } from "@/lib/utils";
 import { useCart } from "@/context/CartContext";
 
@@ -150,6 +150,10 @@ export default function SignatureCollectionPage() {
   useEffect(() => {
     const all = getAllProducts();
     setProducts(all.filter((p) => p.isSignaturePerfume && p.isActive));
+
+    syncProductsFromServer(true).then((list) => {
+      setProducts(list.filter((p) => p.isSignaturePerfume && p.isActive));
+    });
 
     const handleUpdate = () => {
       const updated = getAllProducts();

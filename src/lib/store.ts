@@ -8,7 +8,7 @@ const ORDERS_STORAGE_KEY = "sh_fragrance_orders_v1";
 const SETTINGS_STORAGE_KEY = "sh_fragrance_settings_v1";
 const SEED_FLAG_KEY = "sh_fragrance_seeded_v3";
 const REVIEWS_STORAGE_KEY = "sh_fragrance_reviews_v1";
-const BANNERS_STORAGE_KEY = "sh_fragrance_banners_v1";
+const BANNERS_STORAGE_KEY = "sh_fragrance_banners_v2";
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   storeName: "SAJID HASSAN – FRAGRANCE & SKIN CARE",
@@ -650,7 +650,7 @@ export function saveBanner(banner: PromotionalBanner): PromotionalBanner {
     window.dispatchEvent(new CustomEvent("sh_banners_updated", { detail: updated }));
     fetch("/api/banners", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: getAuthHeaders(),
       body: JSON.stringify(banner),
     }).catch((e) => console.warn("Banner sync note:", e));
   }
@@ -666,6 +666,7 @@ export function deleteBanner(bannerId: string): boolean {
     window.dispatchEvent(new CustomEvent("sh_banners_updated", { detail: filtered }));
     fetch(`/api/banners?id=${bannerId}`, {
       method: "DELETE",
+      headers: getAuthHeaders(),
     }).catch((e) => console.warn("Banner delete note:", e));
   }
   return true;

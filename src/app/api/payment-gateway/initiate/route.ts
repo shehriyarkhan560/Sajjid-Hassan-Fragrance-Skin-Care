@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
       token: tokenHash,
       mode: "sandbox",
       actionUrl: "https://ipg.apps.net.pk/Ecommerce/api/Transaction/PostTransaction",
-      returnUrl: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/checkout/payment-response`,
+      returnUrl: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/checkout/success?orderNumber=${encodeURIComponent(orderNumber)}`,
       message: "Gateway initiation ready. Submit payload via secure POST or redirect.",
     });
   } catch (err: any) {

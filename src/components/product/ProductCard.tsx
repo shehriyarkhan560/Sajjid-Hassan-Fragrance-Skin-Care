@@ -13,9 +13,10 @@ import { getProductRatingSummary } from "@/lib/store";
 interface ProductCardProps {
   product: Product;
   className?: string;
+  compact?: boolean;
 }
 
-export function ProductCard({ product, className = "" }: ProductCardProps) {
+export function ProductCard({ product, className = "", compact = false }: ProductCardProps) {
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
   const isWishlisted = isInWishlist(product.id);
@@ -89,12 +90,12 @@ export function ProductCard({ product, className = "" }: ProductCardProps) {
               <Sparkles className="w-2 h-2 sm:w-2.5 sm:h-2.5 text-brand-gold" /> Best Seller
             </span>
           )}
-          {product.isNewArrival && (
+          {!compact && product.isNewArrival && (
             <span className="inline-block bg-brand-gold text-brand-black text-[8px] sm:text-[10px] font-bold tracking-wider uppercase px-1.5 py-0.5 sm:px-2.5 sm:py-0.5 rounded-full shadow-sm">
               New
             </span>
           )}
-          {discountPercent && (
+          {!compact && discountPercent && (
             <span className="inline-block bg-red-700 text-white text-[8px] sm:text-[10px] font-bold tracking-wider uppercase px-1.5 py-0.5 sm:px-2 sm:py-0.5 rounded-full shadow-sm">
               -{discountPercent}%
             </span>
@@ -105,7 +106,7 @@ export function ProductCard({ product, className = "" }: ProductCardProps) {
         <button
           onClick={handleWishlistToggle}
           title={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
-          className="absolute top-2 right-2 sm:top-3 sm:right-3 z-10 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-brand-black/70 hover:text-red-500 hover:bg-white transition-all shadow-sm"
+          className="absolute top-2 right-2 sm:top-3 sm:right-3 z-10 !min-h-0 w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-brand-black/70 hover:text-red-500 hover:bg-white transition-all shadow-sm"
         >
           <Heart className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-colors ${isWishlisted ? "fill-red-500 text-red-500" : ""}`} />
         </button>
@@ -132,10 +133,10 @@ export function ProductCard({ product, className = "" }: ProductCardProps) {
       <div className="flex flex-col flex-1 p-2.5 sm:p-4">
         {/* Brand & Category */}
         <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-brand-espresso/60 mb-0.5 sm:mb-1">
-          <span className="font-semibold uppercase tracking-wider text-brand-gold-dark truncate max-w-[65%]">
+          <span className="font-semibold uppercase tracking-wider text-brand-gold-dark truncate max-w-full sm:max-w-[65%]">
             {product.brand}
           </span>
-          <span className="truncate max-w-[35%] text-right">{product.category}</span>
+          <span className="hidden sm:inline truncate max-w-[35%] text-right">{product.category}</span>
         </div>
 
         {/* Product Title */}
@@ -154,19 +155,21 @@ export function ProductCard({ product, className = "" }: ProductCardProps) {
             <span className="font-bold text-brand-black text-[11px] sm:text-xs">{rating.average.toFixed(1)}</span>
             <span className="text-brand-espresso/50 text-[9px] sm:text-[10px]">({rating.count})</span>
           </div>
-        ) : (
+        ) : !compact ? (
           <div className="h-3 my-0.5" />
+        ) : null}
+
+        {/* Short Description (Desktop non-compact only) */}
+        {!compact && (
+          <p className="hidden sm:block text-xs text-brand-espresso/70 line-clamp-1 mt-0.5 font-sans">
+            {product.shortDescription}
+          </p>
         )}
 
-        {/* Short Description (Desktop only) */}
-        <p className="hidden sm:block text-xs text-brand-espresso/70 line-clamp-1 mt-0.5 font-sans">
-          {product.shortDescription}
-        </p>
-
         {/* Price & Stock & Mobile Quick Action */}
-        <div className="mt-auto pt-2 sm:pt-3 flex items-center justify-between border-t border-brand-beige/30 gap-1">
-          <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2">
-            <span className="font-sans font-bold text-xs sm:text-base text-brand-black leading-tight">
+        <div className="mt-auto pt-2 sm:pt-3 flex items-center justify-between border-t border-brand-beige/30 gap-1.5">
+          <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2 min-w-0">
+            <span className="font-sans font-bold text-xs sm:text-base text-brand-black leading-tight truncate">
               {formatPrice(product.price)}
             </span>
             {compareAtPrice && compareAtPrice > product.price && (
@@ -176,9 +179,9 @@ export function ProductCard({ product, className = "" }: ProductCardProps) {
             )}
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 flex-shrink-0">
             <span
-              className={`text-[8px] sm:text-[10px] font-semibold tracking-wider uppercase px-1.5 py-0.5 rounded whitespace-nowrap ${
+              className={`${compact ? "hidden sm:inline-block" : "inline-block"} text-[8px] sm:text-[10px] font-semibold tracking-wider uppercase px-1.5 py-0.5 rounded whitespace-nowrap ${
                 product.stockQuantity > 0 ? "text-emerald-700 bg-emerald-50" : "text-rose-700 bg-rose-50"
               }`}
             >
@@ -189,15 +192,15 @@ export function ProductCard({ product, className = "" }: ProductCardProps) {
             <button
               onClick={handleQuickAdd}
               title="Add to Cart"
-              className="sm:hidden p-1.5 rounded-lg bg-brand-gold/15 text-brand-black hover:bg-brand-gold border border-brand-gold/30 active:scale-95 transition-all"
+              className="sm:hidden !min-h-0 w-9 h-9 rounded-lg bg-brand-gold/15 text-brand-black hover:bg-brand-gold border border-brand-gold/30 flex items-center justify-center active:scale-95 transition-all"
             >
-              <ShoppingBag className="w-3.5 h-3.5" />
+              <ShoppingBag className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Customize Now button for customizable perfumes */}
-        {(product.isCustomizable || product.customPerfumeType) && (
+        {/* Customize Now button for customizable perfumes (non-compact views) */}
+        {!compact && (product.isCustomizable || product.customPerfumeType) && (
           <Link
             href={`/custom-perfume?perfume=${product.slug}&type=${encodeURIComponent(
               product.customPerfumeType || (product.category.toLowerCase().includes("french") ? "French Perfume" : "Arabic Perfume")

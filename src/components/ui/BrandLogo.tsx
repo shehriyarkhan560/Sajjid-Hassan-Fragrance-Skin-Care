@@ -24,9 +24,9 @@ export function BrandLogo({
   }[variant];
 
   const sizeClasses = {
-    sm: "h-8 sm:h-9 w-auto",
-    md: "h-10 sm:h-12 w-auto",
-    lg: "h-14 sm:h-16 w-auto",
+    sm: "h-7 sm:h-9 w-auto",
+    md: "h-8 sm:h-11 lg:h-12 w-auto",
+    lg: "h-12 sm:h-16 w-auto",
   }[size];
 
   const content = (

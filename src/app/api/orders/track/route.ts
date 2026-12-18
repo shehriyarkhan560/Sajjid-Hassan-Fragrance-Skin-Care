@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerOrders } from "@/lib/server-store";
 
+export const dynamic = "force-dynamic";
+
 // GET /api/orders/track?orderNumber=...&phone=...
 // Secure endpoint: verifies phone number matches order to prevent unauthorized access
 export async function GET(request: NextRequest) {

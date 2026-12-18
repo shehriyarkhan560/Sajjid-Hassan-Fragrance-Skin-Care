@@ -4,7 +4,20 @@ import path from "path";
 import { isSupabaseServerConfigured, createServerClient } from "@/lib/supabase/server";
 import { requireAdminFromRequest } from "@/lib/auth-server";
 
-const ALLOWED_FOLDERS = ["products", "banners", "bottles", "bundles", "testers", "receipts"];
+const ALLOWED_FOLDERS = [
+  "products",
+  "banners",
+  "bottles",
+  "bundles",
+  "testers",
+  "receipts",
+  "categories",
+  "brands",
+  "genders",
+  "notes",
+  "seasons",
+  "sections",
+];
 
 const ALLOWED_MIME_TYPES = [
   "image/jpeg",

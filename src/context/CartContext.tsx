@@ -1,8 +1,8 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { CartItem, CustomPerfumeConfig, GiftBundle, Product, ProductVariant, TesterSet } from "@/types";
-import { getStoreSettings, syncProductsFromServer } from "@/lib/store";
+import { CartItem, CustomPerfumeConfig, GiftBundle, Product, ProductVariant, StoreSettings, TesterSet } from "@/types";
+import { DEFAULT_STORE_SETTINGS, syncProductsFromServer } from "@/lib/store";
 
 interface CartContextType {
   cart: CartItem[];
@@ -29,6 +29,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
+  const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
 
   useEffect(() => {
     setIsMounted(true);
@@ -41,6 +42,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       console.error("Cart hydration error:", e);
     }
     syncProductsFromServer();
+
+    const loadSettings = () => {
+      fetch("/api/settings", { cache: "no-store" })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data?.success && data.settings) {
+            setSettings(data.settings);
+          }
+        })
+        .catch(() => {});
+    };
+    loadSettings();
+    window.addEventListener("sh_settings_updated", loadSettings);
+    return () => window.removeEventListener("sh_settings_updated", loadSettings);
   }, []);
 
   useEffect(() => {
@@ -229,7 +244,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const subtotal = cart.reduce((sum, item) => sum + item.totalPrice, 0);
 
-  const settings = getStoreSettings();
   const shippingFee = subtotal === 0 ? 0 : subtotal >= settings.freeShippingThreshold ? 0 : settings.shippingFeeKarachi;
   const total = subtotal + shippingFee;
   const itemCount = cart.reduce((count, item) => count + item.quantity, 0);

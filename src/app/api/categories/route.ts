@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminFromRequest } from "@/lib/auth-server";
+import { recordAdminAuditLog } from "@/lib/audit-store";
 import {
   getHierarchicalCategories,
   getCategoryAndSubcategoryProductCounts,
@@ -86,6 +87,13 @@ export async function POST(request: NextRequest) {
 
     // Default: Main Category
     const saved = saveMainCategory(categoryData || body);
+    await recordAdminAuditLog({
+      actorEmail: auth.email,
+      action: "SAVE_CATEGORY",
+      entityType: "category",
+      entityId: saved.id,
+      summary: `Saved main category "${saved.name}"`,
+    });
     return NextResponse.json({ success: true, category: saved });
   } catch (err: any) {
     console.error("POST /api/categories error:", err);
@@ -137,6 +145,13 @@ export async function DELETE(request: NextRequest) {
     if (!res.success) {
       return NextResponse.json({ success: false, error: res.error }, { status: 400 });
     }
+    await recordAdminAuditLog({
+      actorEmail: auth.email,
+      action: "DELETE_CATEGORY",
+      entityType: "category",
+      entityId: categoryId,
+      summary: `Deleted main category ${categoryId}`,
+    });
     return NextResponse.json({ success: true });
   } catch (err: any) {
     console.error("DELETE /api/categories error:", err);

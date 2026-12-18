@@ -1,16 +1,31 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, MessageCircle, Sparkles } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { formatPrice, createWhatsAppChatUrl } from "@/lib/utils";
-import { getStoreSettings } from "@/lib/store";
+import { DEFAULT_STORE_SETTINGS } from "@/lib/store";
+import { StoreSettings } from "@/types";
 
 export function CartDrawer() {
   const { cart, removeFromCart, updateQuantity, isCartOpen, setIsCartOpen, subtotal, shippingFee, total } = useCart();
-  const settings = getStoreSettings();
+  const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
+
+  useEffect(() => {
+    const loadSettings = () => {
+      fetch("/api/settings", { cache: "no-store" })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data?.success && data.settings) setSettings(data.settings);
+        })
+        .catch(() => {});
+    };
+    loadSettings();
+    window.addEventListener("sh_settings_updated", loadSettings);
+    return () => window.removeEventListener("sh_settings_updated", loadSettings);
+  }, []);
 
   if (!isCartOpen) return null;
 

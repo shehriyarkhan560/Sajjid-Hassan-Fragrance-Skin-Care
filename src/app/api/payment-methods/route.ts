@@ -4,7 +4,10 @@ import {
   saveServerPaymentMethod,
   deleteServerPaymentMethod,
 } from "@/lib/server-store";
+import { requireAdminFromRequest } from "@/lib/auth-server";
 import { PaymentMethodConfig } from "@/types";
+
+export const dynamic = "force-dynamic";
 
 // GET /api/payment-methods
 export async function GET(request: NextRequest) {
@@ -24,9 +27,13 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST /api/payment-methods (Create or update)
+// POST /api/payment-methods (Create or update - Admin only)
 export async function POST(request: NextRequest) {
   try {
+    const auth = requireAdminFromRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+    }
     const body: PaymentMethodConfig = await request.json();
 
     if (!body || !body.name || !body.type) {
@@ -48,9 +55,13 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// DELETE /api/payment-methods?id=...
+// DELETE /api/payment-methods?id=... (Admin only)
 export async function DELETE(request: NextRequest) {
   try {
+    const auth = requireAdminFromRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+    }
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
 

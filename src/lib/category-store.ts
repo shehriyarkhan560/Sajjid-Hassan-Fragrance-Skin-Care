@@ -105,6 +105,14 @@ export function saveMainCategory(data: Partial<HierarchicalCategory>): Hierarchi
         data.customLink !== undefined
           ? data.customLink.trim() || undefined
           : categories[existingIdx].customLink,
+      badge:
+        data.badge !== undefined
+          ? data.badge.trim() || undefined
+          : categories[existingIdx].badge,
+      badgeColor:
+        data.badgeColor !== undefined
+          ? data.badgeColor.trim() || undefined
+          : categories[existingIdx].badgeColor,
       subcategories: categories[existingIdx].subcategories || [],
     };
     result = categories[existingIdx];
@@ -114,6 +122,8 @@ export function saveMainCategory(data: Partial<HierarchicalCategory>): Hierarchi
       name: data.name || "New Category",
       slug,
       customLink: data.customLink?.trim() || undefined,
+      badge: data.badge?.trim() || undefined,
+      badgeColor: data.badgeColor?.trim() || undefined,
       description: data.description || "",
       image: data.image || "/images/products/imported-perfume.jpg",
       featured: data.featured ?? false,

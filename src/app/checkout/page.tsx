@@ -20,14 +20,14 @@ import {
   Lock,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
-import { saveOrderToServer, getStoreSettings } from "@/lib/store";
+import { saveOrderToServer, DEFAULT_STORE_SETTINGS } from "@/lib/store";
 import { formatPrice } from "@/lib/utils";
-import { OrderItem, PaymentMethodConfig } from "@/types";
+import { OrderItem, PaymentMethodConfig, StoreSettings } from "@/types";
 
 export default function CheckoutPage() {
   const router = useRouter();
   const { cart, subtotal, clearCart } = useCart();
-  const settings = getStoreSettings();
+  const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
 
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -57,8 +57,17 @@ export default function CheckoutPage() {
   // Abandoned cart tracking ref
   const abandonedTrackedRef = useRef(false);
 
-  // 1. Fetch live active payment methods from backend
+  // 1. Fetch live active payment methods and store shipping settings from backend
   useEffect(() => {
+    fetch("/api/settings", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.settings) {
+          setSettings(data.settings);
+        }
+      })
+      .catch(() => {});
+
     fetch("/api/payment-methods?activeOnly=true")
       .then((res) => res.json())
       .then((data) => {

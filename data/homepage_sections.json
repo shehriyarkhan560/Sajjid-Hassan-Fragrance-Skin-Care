@@ -1,0 +1,344 @@
+{
+  "brands": [
+    {
+      "id": "brand-sajid-hassan",
+      "name": "ghreebo ",
+      "slug": "ghreebo",
+      "image": "/images/brands/1797421942839_0_images.jpg",
+      "productIds": [
+        "prod-sample-fr-01",
+        "prod-sample-fr-02",
+        "prod-sample-fr-03",
+        "prod-sample-ar-01",
+        "prod-sample-ar-02",
+        "prod-sample-ar-03",
+        "prod-att-01",
+        "prod-att-02",
+        "prod-bsp-01",
+        "prod-oudh-01"
+      ],
+      "displayOrder": 1,
+      "isActive": true
+    },
+    {
+      "id": "brand-chanel",
+      "name": "Chanel",
+      "slug": "chanel",
+      "image": "/images/sections/brands/chanel.png",
+      "productIds": [],
+      "displayOrder": 2,
+      "isActive": true
+    },
+    {
+      "id": "brand-creed",
+      "name": "Creed",
+      "slug": "creed",
+      "image": "/images/sections/brands/creed.png",
+      "productIds": [],
+      "displayOrder": 3,
+      "isActive": true
+    },
+    {
+      "id": "brand-dior",
+      "name": "Dior",
+      "slug": "dior",
+      "image": "/images/sections/brands/dior.png",
+      "productIds": [],
+      "displayOrder": 4,
+      "isActive": true
+    },
+    {
+      "id": "brand-calvin-klein",
+      "name": "Calvin Klein",
+      "slug": "calvin-klein",
+      "image": "/images/sections/brands/calvin-klein.png",
+      "productIds": [],
+      "displayOrder": 5,
+      "isActive": true
+    },
+    {
+      "id": "brand-mfk",
+      "name": "Maison Francis Kurkdjian",
+      "slug": "maison-francis-kurkdjian",
+      "image": "/images/sections/brands/maison-francis-kurkdjian.png",
+      "productIds": [],
+      "displayOrder": 6,
+      "isActive": true
+    },
+    {
+      "id": "brand-maison-crivelli",
+      "name": "Maison Crivelli",
+      "slug": "maison-crivelli",
+      "image": "/images/sections/brands/maison-crivelli.png",
+      "productIds": [],
+      "displayOrder": 7,
+      "isActive": true
+    }
+  ],
+  "genders": [
+    {
+      "id": "gender-men",
+      "title": "Men",
+      "slug": "men",
+      "image": "/images/sections/genders/men.jpg",
+      "productIds": [
+        "prod-sample-fr-02",
+        "prod-perf-01",
+        "prod-perf-02",
+        "prod-bsp-01",
+        "prod-sample-ar-03"
+      ],
+      "displayOrder": 1,
+      "isActive": true
+    },
+    {
+      "id": "gender-women",
+      "title": "Women",
+      "slug": "women",
+      "image": "/images/sections/genders/women.jpg",
+      "productIds": [
+        "prod-sample-fr-01",
+        "prod-sample-fr-03",
+        "prod-perf-03",
+        "prod-sample-ar-02"
+      ],
+      "displayOrder": 2,
+      "isActive": true
+    },
+    {
+      "id": "gender-unisex",
+      "title": "Unisex",
+      "slug": "unisex",
+      "image": "/images/sections/genders/unisex.jpg",
+      "productIds": [
+        "prod-sample-ar-01",
+        "prod-att-01",
+        "prod-att-02",
+        "prod-oudh-01"
+      ],
+      "displayOrder": 3,
+      "isActive": true
+    }
+  ],
+  "notes": [
+    {
+      "id": "note-oud",
+      "name": "Oud",
+      "slug": "oud",
+      "image": "/images/sections/notes/oud.png",
+      "keywords": [
+        "oud",
+        "agarwood",
+        "oudh",
+        "bakhoor"
+      ],
+      "productIds": [],
+      "displayOrder": 1,
+      "isActive": true
+    },
+    {
+      "id": "note-amber",
+      "name": "Amber",
+      "slug": "amber",
+      "image": "/images/sections/notes/amber.png",
+      "keywords": [
+        "amber",
+        "ambergris"
+      ],
+      "productIds": [],
+      "displayOrder": 2,
+      "isActive": true
+    },
+    {
+      "id": "note-fruity",
+      "name": "Fruity",
+      "slug": "fruity",
+      "image": "/images/sections/notes/fruity.png",
+      "keywords": [
+        "fruity",
+        "plum",
+        "lychee",
+        "peach",
+        "apple",
+        "mango"
+      ],
+      "productIds": [],
+      "displayOrder": 3,
+      "isActive": true
+    },
+    {
+      "id": "note-musk",
+      "name": "Musk",
+      "slug": "musk",
+      "image": "/images/sections/notes/musk.png",
+      "keywords": [
+        "musk",
+        "miskeen"
+      ],
+      "productIds": [],
+      "displayOrder": 4,
+      "isActive": true
+    },
+    {
+      "id": "note-citrus-fresh",
+      "name": "Citrus & Fresh",
+      "slug": "citrus-fresh",
+      "image": "/images/sections/notes/citrus-fresh.png",
+      "keywords": [
+        "citrus",
+        "fresh",
+        "bergamot",
+        "lemon",
+        "mint",
+        "lavender",
+        "eucalyptus",
+        "peppermint"
+      ],
+      "productIds": [],
+      "displayOrder": 5,
+      "isActive": true
+    },
+    {
+      "id": "note-wood",
+      "name": "Wood",
+      "slug": "wood",
+      "image": "/images/sections/notes/wood.png",
+      "keywords": [
+        "wood",
+        "woody",
+        "cedarwood",
+        "sandalwood",
+        "vetiver"
+      ],
+      "productIds": [],
+      "displayOrder": 6,
+      "isActive": true
+    },
+    {
+      "id": "note-sweet",
+      "name": "Sweet",
+      "slug": "sweet",
+      "image": "/images/sections/notes/sweet.png",
+      "keywords": [
+        "sweet",
+        "vanilla",
+        "caramel",
+        "tonka",
+        "honey"
+      ],
+      "productIds": [],
+      "displayOrder": 7,
+      "isActive": true
+    },
+    {
+      "id": "note-floral",
+      "name": "Floral",
+      "slug": "floral",
+      "image": "/images/sections/notes/floral.png",
+      "keywords": [
+        "floral",
+        "rose",
+        "jasmine",
+        "peony",
+        "iris",
+        "magnolia"
+      ],
+      "productIds": [],
+      "displayOrder": 8,
+      "isActive": true
+    },
+    {
+      "id": "note-spicy",
+      "name": "Spicy",
+      "slug": "spicy",
+      "image": "/images/sections/notes/spicy.png",
+      "keywords": [
+        "spicy",
+        "saffron",
+        "pepper",
+        "cinnamon",
+        "spice"
+      ],
+      "productIds": [],
+      "displayOrder": 9,
+      "isActive": true
+    }
+  ],
+  "seasons": [
+    {
+      "id": "season-autumn",
+      "name": "Autumn",
+      "slug": "autumn",
+      "image": "/images/sections/seasons/autumn.jpg",
+      "productIds": [
+        "prod-sample-fr-01",
+        "prod-sample-ar-03",
+        "prod-cnd-01",
+        "prod-oudh-01"
+      ],
+      "displayOrder": 1,
+      "isActive": true
+    },
+    {
+      "id": "season-summer",
+      "name": "Summer",
+      "slug": "summer",
+      "image": "/images/sections/seasons/summer.jpg",
+      "productIds": [
+        "prod-sample-fr-02",
+        "prod-bsp-01",
+        "prod-perf-01",
+        "prod-sample-ar-02"
+      ],
+      "displayOrder": 2,
+      "isActive": true
+    },
+    {
+      "id": "season-winter",
+      "name": "Winter",
+      "slug": "winter",
+      "image": "/images/sections/seasons/winter.jpg",
+      "productIds": [
+        "prod-sample-ar-01",
+        "prod-att-02",
+        "prod-perf-02",
+        "prod-bak-02"
+      ],
+      "displayOrder": 3,
+      "isActive": true
+    },
+    {
+      "id": "season-spring",
+      "name": "Spring",
+      "slug": "spring",
+      "image": "/images/sections/seasons/spring.jpg",
+      "productIds": [
+        "prod-sample-fr-03",
+        "prod-perf-03",
+        "prod-att-01",
+        "prod-dif-01"
+      ],
+      "displayOrder": 4,
+      "isActive": true
+    }
+  ],
+  "bestSellerProductIds": [],
+  "hairCare": {
+    "isEnabled": true,
+    "productIds": [
+      "prod-hair-01",
+      "prod-hair-02"
+    ]
+  },
+  "skinCare": {
+    "isEnabled": true,
+    "productIds": [
+      "prod-skn-01",
+      "prod-skn-02",
+      "prod-skn-03",
+      "prod-cos-01",
+      "prod-cos-02"
+    ]
+  },
+  "updatedAt": "2026-12-18T12:17:52.897Z"
+}

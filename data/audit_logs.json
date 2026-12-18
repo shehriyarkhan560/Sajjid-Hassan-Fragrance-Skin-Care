@@ -1,0 +1,410 @@
+[
+  {
+    "id": "aud-1797596303825-mplkl",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "DELETE_PRODUCT",
+    "entityType": "product",
+    "entityId": "prod-hair-care-1797596098037",
+    "summary": "Deleted product qa-moroccan-hair-mist-8037",
+    "createdAt": "2026-12-18T12:18:23.825Z"
+  },
+  {
+    "id": "aud-1797596272905-9x8p0",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_HOMEPAGE_SECTIONS",
+    "entityType": "homepage_sections",
+    "summary": "Updated homepage sections (7 brands, 9 notes, 4 seasons)",
+    "createdAt": "2026-12-18T12:17:52.905Z"
+  },
+  {
+    "id": "aud-1797596261082-j2nyy",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_PRODUCT",
+    "entityType": "product",
+    "entityId": "prod-hair-care-1797596098037",
+    "summary": "Saved product \"QA Moroccan Hair Mist\" (Rs. 1850, stock: 20)",
+    "createdAt": "2026-12-18T12:17:41.082Z"
+  },
+  {
+    "id": "aud-1797596261040-u74yd",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_PRODUCT",
+    "entityType": "product",
+    "entityId": "prod-hair-care-1797596098037",
+    "summary": "Saved product \"QA Moroccan Hair Mist\" (Rs. 1850, stock: 20)",
+    "createdAt": "2026-12-18T12:17:41.040Z"
+  },
+  {
+    "id": "aud-1797596098081-fcvod",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_HOMEPAGE_SECTIONS",
+    "entityType": "homepage_sections",
+    "summary": "Updated homepage sections (7 brands, 9 notes, 4 seasons)",
+    "createdAt": "2026-12-18T12:14:58.081Z"
+  },
+  {
+    "id": "aud-1797596098056-vgp5m",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_PRODUCT",
+    "entityType": "product",
+    "entityId": "prod-hair-care-1797596098037",
+    "summary": "Saved product \"QA Moroccan Hair Mist\" (Rs. 1950, stock: 20)",
+    "createdAt": "2026-12-18T12:14:58.056Z"
+  },
+  {
+    "id": "aud-1797596098034-nla9a",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_PRODUCT",
+    "entityType": "product",
+    "entityId": "prod-hair-care-1797596098037",
+    "summary": "Saved product \"QA Moroccan Hair Mist\" (Rs. 1950, stock: 20)",
+    "createdAt": "2026-12-18T12:14:58.034Z"
+  },
+  {
+    "id": "aud-1797595837004-onx5o",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_HOMEPAGE_SECTIONS",
+    "entityType": "homepage_sections",
+    "summary": "Updated homepage sections (7 brands, 9 notes, 4 seasons)",
+    "createdAt": "2026-12-18T12:10:37.004Z"
+  },
+  {
+    "id": "aud-1797595836934-49prz",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "RESTORE_BACKUP",
+    "entityType": "backup",
+    "summary": "Restored backup collections: products (29), categories (6), orders (4), paymentMethods (5), coupons (2), homepageSections, announcements, storeSettings",
+    "createdAt": "2026-12-18T12:10:36.934Z"
+  },
+  {
+    "id": "aud-1797595836913-edok1",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "EXPORT_BACKUP",
+    "entityType": "backup",
+    "summary": "Exported full database snapshot (29 products, 5 orders)",
+    "createdAt": "2026-12-18T12:10:36.913Z"
+  },
+  {
+    "id": "aud-1797595836873-xr5hf",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_STORE_SETTINGS",
+    "entityType": "store_settings",
+    "summary": "Updated store configuration (SAJID HASSAN – FRAGRANCE & SKIN CARE, Free Shipping >= Rs. 5000)",
+    "createdAt": "2026-12-18T12:10:36.873Z"
+  },
+  {
+    "id": "aud-1797595836858-8aybz",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_ANNOUNCEMENTS",
+    "entityType": "announcements",
+    "summary": "Updated 4 announcement(s) (LTR, 26s)",
+    "createdAt": "2026-12-18T12:10:36.858Z"
+  },
+  {
+    "id": "aud-1797595836844-v7o46",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "DELETE_PRODUCT",
+    "entityType": "product",
+    "entityId": "prod-1797595836751",
+    "summary": "Deleted product prod-1797595836751",
+    "createdAt": "2026-12-18T12:10:36.844Z"
+  },
+  {
+    "id": "aud-1797595836829-47ewz",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_ORDER_STATUS",
+    "entityType": "order",
+    "entityId": "ord-qa-1797595836776",
+    "summary": "Order #SH-QA-1797595836776 status updated to Cancelled",
+    "createdAt": "2026-12-18T12:10:36.829Z"
+  },
+  {
+    "id": "aud-1797595836765-cc70g",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_PRODUCT",
+    "entityType": "product",
+    "entityId": "prod-1797595836751",
+    "summary": "Saved product \"QA Test Royal Oud\" (Rs. 4999, stock: 12)",
+    "createdAt": "2026-12-18T12:10:36.765Z"
+  },
+  {
+    "id": "aud-1797595836755-8bg4b",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "CREATE_PRODUCT",
+    "entityType": "product",
+    "entityId": "prod-1797595836751",
+    "summary": "Saved product \"QA Test Royal Oud\" (Rs. 5500, stock: 10)",
+    "createdAt": "2026-12-18T12:10:36.755Z"
+  },
+  {
+    "id": "aud-1797593688873-ors24",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_HOMEPAGE_SECTIONS",
+    "entityType": "homepage_sections",
+    "summary": "Updated homepage sections (7 brands, 9 notes, 4 seasons)",
+    "createdAt": "2026-12-18T11:34:48.873Z"
+  },
+  {
+    "id": "aud-1797593379329-44hrg",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "RESTORE_BACKUP",
+    "entityType": "backup",
+    "summary": "Restored backup collections: products (29), categories (6), orders (4), paymentMethods (5), coupons (2), homepageSections, announcements, storeSettings",
+    "createdAt": "2026-12-18T11:29:39.329Z"
+  },
+  {
+    "id": "aud-1797593379309-cu80k",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "EXPORT_BACKUP",
+    "entityType": "backup",
+    "summary": "Exported full database snapshot (29 products, 5 orders)",
+    "createdAt": "2026-12-18T11:29:39.309Z"
+  },
+  {
+    "id": "aud-1797593379277-p0vlb",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_STORE_SETTINGS",
+    "entityType": "store_settings",
+    "summary": "Updated store configuration (SAJID HASSAN – FRAGRANCE & SKIN CARE, Free Shipping >= Rs. 5000)",
+    "createdAt": "2026-12-18T11:29:39.277Z"
+  },
+  {
+    "id": "aud-1797593379261-b54iz",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_ANNOUNCEMENTS",
+    "entityType": "announcements",
+    "summary": "Updated 4 announcement(s) (LTR, 26s)",
+    "createdAt": "2026-12-18T11:29:39.261Z"
+  },
+  {
+    "id": "aud-1797593379249-k4tj8",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "DELETE_PRODUCT",
+    "entityType": "product",
+    "entityId": "prod-1797593379159",
+    "summary": "Deleted product prod-1797593379159",
+    "createdAt": "2026-12-18T11:29:39.249Z"
+  },
+  {
+    "id": "aud-1797593379234-juwyv",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_ORDER_STATUS",
+    "entityType": "order",
+    "entityId": "ord-qa-1797593379182",
+    "summary": "Order #SH-QA-1797593379182 status updated to Cancelled",
+    "createdAt": "2026-12-18T11:29:39.234Z"
+  },
+  {
+    "id": "aud-1797593379171-17hmz",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_PRODUCT",
+    "entityType": "product",
+    "entityId": "prod-1797593379159",
+    "summary": "Saved product \"QA Test Royal Oud\" (Rs. 4999, stock: 12)",
+    "createdAt": "2026-12-18T11:29:39.171Z"
+  },
+  {
+    "id": "aud-1797593379162-yamw3",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "CREATE_PRODUCT",
+    "entityType": "product",
+    "entityId": "prod-1797593379159",
+    "summary": "Saved product \"QA Test Royal Oud\" (Rs. 5500, stock: 10)",
+    "createdAt": "2026-12-18T11:29:39.162Z"
+  },
+  {
+    "id": "aud-1797425888431-x1vd5",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "RESTORE_BACKUP",
+    "entityType": "backup",
+    "summary": "Restored backup collections: products (29), categories (6), orders (4), paymentMethods (5), coupons (2), homepageSections, announcements, storeSettings",
+    "createdAt": "2026-12-16T12:58:08.431Z"
+  },
+  {
+    "id": "aud-1797425888407-brqvt",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "EXPORT_BACKUP",
+    "entityType": "backup",
+    "summary": "Exported full database snapshot (29 products, 5 orders)",
+    "createdAt": "2026-12-16T12:58:08.407Z"
+  },
+  {
+    "id": "aud-1797425888368-vfffj",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_STORE_SETTINGS",
+    "entityType": "store_settings",
+    "summary": "Updated store configuration (SAJID HASSAN – FRAGRANCE & SKIN CARE, Free Shipping >= Rs. 5000)",
+    "createdAt": "2026-12-16T12:58:08.368Z"
+  },
+  {
+    "id": "aud-1797425888349-in6vo",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_ANNOUNCEMENTS",
+    "entityType": "announcements",
+    "summary": "Updated 4 announcement(s) (LTR, 26s)",
+    "createdAt": "2026-12-16T12:58:08.349Z"
+  },
+  {
+    "id": "aud-1797425888333-sfcj4",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "DELETE_PRODUCT",
+    "entityType": "product",
+    "entityId": "prod-1797425888200",
+    "summary": "Deleted product prod-1797425888200",
+    "createdAt": "2026-12-16T12:58:08.333Z"
+  },
+  {
+    "id": "aud-1797425888314-kymui",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_ORDER_STATUS",
+    "entityType": "order",
+    "entityId": "ord-qa-1797425888233",
+    "summary": "Order #SH-QA-1797425888233 status updated to Cancelled",
+    "createdAt": "2026-12-16T12:58:08.314Z"
+  },
+  {
+    "id": "aud-1797425888217-tisl0",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_PRODUCT",
+    "entityType": "product",
+    "entityId": "prod-1797425888200",
+    "summary": "Saved product \"QA Test Royal Oud\" (Rs. 4999, stock: 12)",
+    "createdAt": "2026-12-16T12:58:08.217Z"
+  },
+  {
+    "id": "aud-1797425888204-kh8v8",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "CREATE_PRODUCT",
+    "entityType": "product",
+    "entityId": "prod-1797425888200",
+    "summary": "Saved product \"QA Test Royal Oud\" (Rs. 5500, stock: 10)",
+    "createdAt": "2026-12-16T12:58:08.204Z"
+  },
+  {
+    "id": "aud-1797425568808-4z3ps",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_ANNOUNCEMENTS",
+    "entityType": "announcements",
+    "summary": "Updated 4 announcement(s) (LTR, 26s)",
+    "createdAt": "2026-12-16T12:52:48.808Z"
+  },
+  {
+    "id": "aud-1797425567562-jkzqa",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_ANNOUNCEMENTS",
+    "entityType": "announcements",
+    "summary": "Updated 4 announcement(s) (LTR, 26s)",
+    "createdAt": "2026-12-16T12:52:47.562Z"
+  },
+  {
+    "id": "aud-1797425368423-0c635",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "RESTORE_BACKUP",
+    "entityType": "backup",
+    "summary": "Restored backup collections: products (29), categories (6), orders (4), paymentMethods (5), coupons (2), homepageSections, announcements, storeSettings",
+    "createdAt": "2026-12-16T12:49:28.423Z"
+  },
+  {
+    "id": "aud-1797425368398-q4czk",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "EXPORT_BACKUP",
+    "entityType": "backup",
+    "summary": "Exported full database snapshot (29 products, 5 orders)",
+    "createdAt": "2026-12-16T12:49:28.398Z"
+  },
+  {
+    "id": "aud-1797425368360-hs1qp",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_STORE_SETTINGS",
+    "entityType": "store_settings",
+    "summary": "Updated store configuration (SAJID HASSAN – FRAGRANCE & SKIN CARE, Free Shipping >= Rs. 5000)",
+    "createdAt": "2026-12-16T12:49:28.360Z"
+  },
+  {
+    "id": "aud-1797425368344-w1bwo",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_ANNOUNCEMENTS",
+    "entityType": "announcements",
+    "summary": "Updated 4 announcement(s) (LTR, 28s)",
+    "createdAt": "2026-12-16T12:49:28.344Z"
+  },
+  {
+    "id": "aud-1797425368328-8epac",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "DELETE_PRODUCT",
+    "entityType": "product",
+    "entityId": "prod-1797425368230",
+    "summary": "Deleted product prod-1797425368230",
+    "createdAt": "2026-12-16T12:49:28.328Z"
+  },
+  {
+    "id": "aud-1797425368312-woqp4",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_ORDER_STATUS",
+    "entityType": "order",
+    "entityId": "ord-qa-1797425368256",
+    "summary": "Order #SH-QA-1797425368256 status updated to Cancelled",
+    "createdAt": "2026-12-16T12:49:28.312Z"
+  },
+  {
+    "id": "aud-1797425368244-olyjr",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_PRODUCT",
+    "entityType": "product",
+    "entityId": "prod-1797425368230",
+    "summary": "Saved product \"QA Test Royal Oud\" (Rs. 4999, stock: 12)",
+    "createdAt": "2026-12-16T12:49:28.244Z"
+  },
+  {
+    "id": "aud-1797425368233-xe5vy",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "CREATE_PRODUCT",
+    "entityType": "product",
+    "entityId": "prod-1797425368230",
+    "summary": "Saved product \"QA Test Royal Oud\" (Rs. 5500, stock: 10)",
+    "createdAt": "2026-12-16T12:49:28.233Z"
+  }
+]

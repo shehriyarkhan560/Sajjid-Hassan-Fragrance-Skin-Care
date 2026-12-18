@@ -17,9 +17,10 @@ import {
   X,
   ExternalLink,
   Tag,
+  Upload,
 } from "lucide-react";
 import { HierarchicalCategory, SubcategoryConfig, ProductTypeConfig } from "@/types";
-import { adminFetch } from "@/lib/admin-fetch";
+import { adminFetch, uploadAdminImages } from "@/lib/admin-fetch";
 
 interface AdminCategoriesTabProps {
   onCategoryUpdated?: () => void;
@@ -41,6 +42,9 @@ export function AdminCategoriesTab({ onCategoryUpdated }: AdminCategoriesTabProp
   const [catDisplayOrder, setCatDisplayOrder] = useState<number>(1);
   const [catDesc, setCatDesc] = useState("");
   const [catImage, setCatImage] = useState("/images/products/imported-perfume.jpg");
+  const [catBadge, setCatBadge] = useState("");
+  const [catBadgeColor, setCatBadgeColor] = useState("#dc2626");
+  const [isUploadingCatImg, setIsUploadingCatImg] = useState(false);
   const [catFeatured, setCatFeatured] = useState(false);
   const [catActive, setCatActive] = useState(true);
 
@@ -101,6 +105,8 @@ export function AdminCategoriesTab({ onCategoryUpdated }: AdminCategoriesTabProp
       setCatDisplayOrder(cat.displayOrder ?? 1);
       setCatDesc(cat.description || "");
       setCatImage(cat.image || "/images/products/imported-perfume.jpg");
+      setCatBadge(cat.badge || "");
+      setCatBadgeColor(cat.badgeColor || "#dc2626");
       setCatFeatured(Boolean(cat.featured));
       setCatActive(cat.isActive !== false);
     } else {
@@ -111,6 +117,8 @@ export function AdminCategoriesTab({ onCategoryUpdated }: AdminCategoriesTabProp
       setCatDisplayOrder(categories.length + 1);
       setCatDesc("");
       setCatImage("/images/products/imported-perfume.jpg");
+      setCatBadge("");
+      setCatBadgeColor("#dc2626");
       setCatFeatured(false);
       setCatActive(true);
     }
@@ -136,6 +144,8 @@ export function AdminCategoriesTab({ onCategoryUpdated }: AdminCategoriesTabProp
       displayOrder: Number(catDisplayOrder) || 1,
       description: catDesc.trim(),
       image: catImage.trim(),
+      badge: catBadge.trim() || undefined,
+      badgeColor: catBadge.trim() ? catBadgeColor : undefined,
       featured: catFeatured,
       isActive: catActive,
     };
@@ -151,6 +161,7 @@ export function AdminCategoriesTab({ onCategoryUpdated }: AdminCategoriesTabProp
         setIsCatModalOpen(false);
         fetchCategories();
         onCategoryUpdated?.();
+        window.dispatchEvent(new Event("sh_homepage_sections_updated"));
       } else {
         setErrorMsg(data.error || "Failed to save category.");
       }
@@ -660,15 +671,80 @@ export function AdminCategoriesTab({ onCategoryUpdated }: AdminCategoriesTabProp
               </div>
 
               <div>
-                <label className="font-bold uppercase tracking-wider text-brand-black block mb-1">
-                  Banner / Thumbnail Image URL
+                <label className="font-bold uppercase tracking-wider text-brand-black block mb-1.5">
+                  Circular Category Image *
                 </label>
-                <input
-                  type="text"
-                  value={catImage}
-                  onChange={(e) => setCatImage(e.target.value)}
-                  className="w-full bg-brand-ivory-light border border-brand-beige rounded-xl p-3 focus:outline-none focus:border-brand-gold font-mono"
-                />
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="relative w-16 h-16 rounded-full overflow-hidden border border-neutral-300 bg-[#F3F2EE] flex-shrink-0">
+                    <Image
+                      src={catImage || "/images/products/imported-perfume.jpg"}
+                      alt="Category preview"
+                      fill
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="flex-1 space-y-2">
+                    <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand-black hover:bg-brand-gold text-brand-gold hover:text-brand-black font-bold uppercase tracking-wider cursor-pointer transition-colors">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{isUploadingCatImg ? "Uploading..." : "Upload Image"}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const files = e.target.files;
+                          if (!files || files.length === 0) return;
+                          try {
+                            setIsUploadingCatImg(true);
+                            const urls = await uploadAdminImages(files, "categories");
+                            if (urls[0]) setCatImage(urls[0]);
+                          } catch (err: any) {
+                            setErrorMsg(err?.message || "Image upload failed.");
+                          } finally {
+                            setIsUploadingCatImg(false);
+                            e.target.value = "";
+                          }
+                        }}
+                      />
+                    </label>
+                    <input
+                      type="text"
+                      value={catImage}
+                      onChange={(e) => setCatImage(e.target.value)}
+                      placeholder="/images/categories/..."
+                      className="w-full bg-brand-ivory-light border border-brand-beige rounded-xl p-2.5 focus:outline-none focus:border-brand-gold font-mono"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold uppercase tracking-wider text-brand-black block mb-1">
+                    Promotional Badge (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={catBadge}
+                    onChange={(e) => setCatBadge(e.target.value)}
+                    placeholder="e.g. NEW, SAVE (leave blank to hide)"
+                    className="w-full bg-brand-ivory-light border border-brand-beige rounded-xl p-2.5 focus:outline-none focus:border-brand-gold"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold uppercase tracking-wider text-brand-black block mb-1">
+                    Badge Color
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={catBadgeColor}
+                      onChange={(e) => setCatBadgeColor(e.target.value)}
+                      className="w-10 h-9 rounded border border-brand-beige cursor-pointer"
+                    />
+                    <span className="font-mono text-[11px] text-brand-espresso/70">{catBadgeColor}</span>
+                  </div>
+                </div>
               </div>
 
               <div className="flex items-center gap-6 pt-1">

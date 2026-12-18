@@ -436,6 +436,42 @@ export async function saveServerOrder(order: Order): Promise<Order> {
   if (isSupabaseServerConfigured()) {
     try {
       const supabase = createServerClient();
+      const { data: rpcOrderId, error: rpcErr } = await supabase.rpc("place_order_atomic", {
+        p_order_number: order.orderNumber,
+        p_user_id: order.customerId || null,
+        p_customer_name: order.customerName,
+        p_customer_email: order.customerEmail || null,
+        p_customer_phone: order.customerPhone,
+        p_customer_whatsapp: order.customerWhatsapp || null,
+        p_delivery_address: order.deliveryAddress,
+        p_city: order.city,
+        p_order_notes: order.orderNotes || null,
+        p_payment_method: order.paymentMethod,
+        p_payment_status: order.paymentStatus || "Pending",
+        p_order_status: order.orderStatus,
+        p_subtotal: order.subtotal,
+        p_shipping_fee: order.shippingFee,
+        p_discount_amount: order.discountAmount || 0,
+        p_coupon_code: order.couponCode || null,
+        p_total_amount: order.totalAmount,
+        p_items: (order.items || []).map((it) => ({
+          product_id: it.productId || null,
+          product_name: it.productName,
+          variant_details: it.variantDetails || null,
+          custom_perfume_details: it.customPerfumeDetails || null,
+          quantity: it.quantity,
+          unit_price: it.unitPrice,
+          total_price: it.totalPrice,
+        })),
+        p_transaction_ref: order.paymentDetails?.transactionId || null,
+      });
+
+      if (!rpcErr && rpcOrderId) {
+        order.id = String(rpcOrderId);
+        writeJsonFile("orders.json", updatedOrders);
+        return order;
+      }
+
       const { data: orderRow, error } = await supabase
         .from("orders")
         .upsert(
@@ -555,6 +591,43 @@ export async function updateServerOrderStatus(
   }
 
   writeJsonFile("orders.json", orders);
+
+  if (isSupabaseServerConfigured()) {
+    try {
+      const supabase = createServerClient();
+      await supabase
+        .from("orders")
+        .update({
+          order_status: order.orderStatus,
+          courier_company: order.courierInfo?.company || null,
+          tracking_number: order.courierInfo?.trackingNumber || null,
+          tracking_url: order.courierInfo?.trackingUrl || null,
+          status_history: order.statusHistory || [],
+          updated_at: order.updatedAt,
+        })
+        .eq("order_number", order.orderNumber);
+
+      if (order.courierInfo?.company) {
+        await supabase.from("shipping_records").upsert(
+          {
+            order_id: order.id,
+            order_number: order.orderNumber,
+            courier_company: order.courierInfo.company,
+            tracking_number: order.courierInfo.trackingNumber || null,
+            tracking_url: order.courierInfo.trackingUrl || null,
+            dispatch_date: order.courierInfo.dispatchDate || null,
+            estimated_delivery: order.courierInfo.estimatedDelivery || null,
+            status_notes: order.courierInfo.statusNotes || null,
+            updated_at: order.updatedAt,
+          },
+          { onConflict: "order_id" }
+        );
+      }
+    } catch (e) {
+      console.warn("Supabase order status update warning:", e);
+    }
+  }
+
   return order;
 }
 
@@ -774,6 +847,20 @@ export async function adjustProductStock(
   };
 
   writeJsonFile("stock_movements.json", [newMovement, ...movements]);
+
+  if (isSupabaseServerConfigured()) {
+    try {
+      const supabase = createServerClient();
+      const filterCol = /^[0-9a-f-]{36}$/i.test(productId) ? "id" : "slug";
+      await supabase
+        .from("products")
+        .update({ stock_quantity: newStock, updated_at: new Date().toISOString() })
+        .eq(filterCol, productId);
+    } catch (e) {
+      console.warn("Supabase stock update warning:", e);
+    }
+  }
+
   return { success: true, newStock };
 }
 

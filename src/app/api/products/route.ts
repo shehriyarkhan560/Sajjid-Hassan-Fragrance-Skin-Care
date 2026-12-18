@@ -7,6 +7,7 @@ import { isSupabaseServerConfigured, createServerClient } from "@/lib/supabase/s
 import { INITIAL_PRODUCTS } from "@/lib/data/products";
 import { getServerProductsList } from "@/lib/custom-studio-store";
 import { requireAdminFromRequest } from "@/lib/auth-server";
+import { recordAdminAuditLog } from "@/lib/audit-store";
 import { Product } from "@/types";
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -215,6 +216,14 @@ export async function POST(request: NextRequest) {
         : [normalizedProduct, ...localList];
     writeLocalProducts(updatedList);
 
+    await recordAdminAuditLog({
+      actorEmail: auth.email,
+      action: product.id ? "UPDATE_PRODUCT" : "CREATE_PRODUCT",
+      entityType: "product",
+      entityId: normalizedProduct.id,
+      summary: `Saved product "${normalizedProduct.name}" (Rs. ${normalizedProduct.price}, stock: ${normalizedProduct.stockQuantity})`,
+    });
+
     return NextResponse.json({
       success: true,
       product: normalizedProduct,
@@ -260,6 +269,14 @@ export async function DELETE(request: NextRequest) {
       return true;
     });
     writeLocalProducts(filtered);
+
+    await recordAdminAuditLog({
+      actorEmail: auth.email,
+      action: "DELETE_PRODUCT",
+      entityType: "product",
+      entityId: id || slug || undefined,
+      summary: `Deleted product ${slug || id}`,
+    });
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

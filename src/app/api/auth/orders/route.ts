@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionToken, findUserById, getCustomerOrders } from "@/lib/auth-server";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: NextRequest) {
   try {
     const cookieToken = request.cookies.get("sh_auth_token")?.value;

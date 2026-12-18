@@ -1,0 +1,18 @@
+[
+  {
+    "id": "inq-1797595836973",
+    "name": "QA Inquiry",
+    "phone": "03001234567",
+    "subject": "QA",
+    "message": "Test message",
+    "createdAt": "2026-12-18T12:10:36.973Z"
+  },
+  {
+    "id": "inq-1797593379370",
+    "name": "QA Inquiry",
+    "phone": "03001234567",
+    "subject": "QA",
+    "message": "Test message",
+    "createdAt": "2026-12-18T11:29:39.370Z"
+  }
+]

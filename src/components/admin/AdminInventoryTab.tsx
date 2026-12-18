@@ -3,7 +3,8 @@
 import React, { useState, useEffect } from "react";
 import { Package, AlertTriangle, ArrowUpDown, Plus, RefreshCw, CheckCircle2, History, X } from "lucide-react";
 import { Product, StockMovement } from "@/types";
-import { getAllProducts, saveProduct } from "@/lib/store";
+import { getAllProducts, saveProduct, syncProductsFromServer } from "@/lib/store";
+import { adminFetch } from "@/lib/admin-fetch";
 
 export function AdminInventoryTab() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -17,14 +18,15 @@ export function AdminInventoryTab() {
 
   const loadInventory = async () => {
     try {
-      const all = getAllProducts();
+      const synced = await syncProductsFromServer(true);
+      const all = synced.length > 0 ? synced : getAllProducts();
       setProducts(all);
       const low = all.filter((p) => p.stockQuantity <= 5 && p.stockQuantity > 0);
       const out = all.filter((p) => p.stockQuantity === 0);
       setLowStockCount(low.length);
       setOutOfStockCount(out.length);
 
-      const res = await fetch("/api/inventory");
+      const res = await adminFetch("/api/inventory");
       const data = await res.json();
       if (data.success && data.movements) {
         setMovements(data.movements);
@@ -43,9 +45,8 @@ export function AdminInventoryTab() {
     if (!selectedProduct || stockDelta === 0) return;
 
     try {
-      const res = await fetch("/api/inventory", {
+      const res = await adminFetch("/api/inventory", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           productId: selectedProduct.id,
           delta: stockDelta,

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionToken, findUserById, sanitizeUser, getUserSavedAddresses } from "@/lib/auth-server";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: NextRequest) {
   try {
     const cookieToken = request.cookies.get("sh_auth_token")?.value;
@@ -9,7 +11,7 @@ export async function GET(request: NextRequest) {
     const token = cookieToken || headerToken;
 
     if (!token) {
-      return NextResponse.json({ success: false, authenticated: false, user: null }, { status: 401 });
+      return NextResponse.json({ success: false, authenticated: false, user: null }, { status: 200 });
     }
 
     const session = verifySessionToken(token);

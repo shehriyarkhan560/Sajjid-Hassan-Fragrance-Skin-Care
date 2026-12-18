@@ -211,6 +211,8 @@ export interface Category {
   isActive?: boolean;
   displayOrder?: number;
   customLink?: string;
+  badge?: string;
+  badgeColor?: string;
 }
 
 export interface ProductTypeConfig {
@@ -584,4 +586,113 @@ export interface PromotionalBanner {
   endDate?: string;
   autoSlideDuration?: number; // in seconds or milliseconds
   createdAt?: string;
+}
+
+export interface BrandShowcaseItem {
+  id: string;
+  name: string;
+  slug: string;
+  image: string;
+  productIds: string[];
+  displayOrder: number;
+  isActive: boolean;
+  productCount?: number;
+}
+
+export interface GenderCollectionItem {
+  id: string;
+  title: string;
+  slug: string; // "men" | "women" | "unisex"
+  image: string;
+  productIds: string[];
+  displayOrder: number;
+  isActive: boolean;
+  productCount?: number;
+}
+
+export interface FragranceNoteItem {
+  id: string;
+  name: string;
+  slug: string;
+  image: string;
+  keywords?: string[];
+  productIds: string[];
+  displayOrder: number;
+  isActive: boolean;
+  productCount?: number;
+}
+
+export interface SeasonCollectionItem {
+  id: string;
+  name: string; // "Autumn" | "Summer" | "Winter" | "Spring"
+  slug: string; // "autumn" | "summer" | "winter" | "spring"
+  image: string;
+  productIds: string[];
+  displayOrder: number;
+  isActive: boolean;
+  productCount?: number;
+}
+
+export interface HomepageCollectionConfig {
+  isEnabled: boolean;
+  productIds: string[];
+}
+
+export interface HomepageSectionsConfig {
+  brands: BrandShowcaseItem[];
+  genders: GenderCollectionItem[];
+  notes: FragranceNoteItem[];
+  seasons: SeasonCollectionItem[];
+  bestSellerProductIds: string[];
+  hairCare?: HomepageCollectionConfig;
+  skinCare?: HomepageCollectionConfig;
+  updatedAt?: string;
+}
+
+export type AnnouncementIconType =
+  | "none"
+  | "sparkles"
+  | "truck"
+  | "map-pin"
+  | "clock"
+  | "gift"
+  | "tag"
+  | "star";
+
+export interface AnnouncementItem {
+  id: string;
+  text: string;
+  icon?: AnnouncementIconType;
+  link?: string;
+  startDate?: string;
+  endDate?: string;
+  isActive: boolean;
+  displayOrder: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AnnouncementBarSettings {
+  isEnabled: boolean;
+  direction: "ltr" | "rtl";
+  speedSeconds: number; // Duration for one full cycle (lower = faster)
+  pauseOnHover: boolean;
+}
+
+export interface AnnouncementsPayload {
+  items: AnnouncementItem[];
+  settings: AnnouncementBarSettings;
+  updatedAt?: string;
+}
+
+export interface AdminAuditLog {
+  id: string;
+  actorEmail: string;
+  actorRole: string;
+  action: string;
+  entityType: string;
+  entityId?: string;
+  summary: string;
+  metadata?: Record<string, any>;
+  createdAt: string;
 }

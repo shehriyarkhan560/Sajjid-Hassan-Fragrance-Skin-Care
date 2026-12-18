@@ -21,11 +21,18 @@ import {
   Shield,
 } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { AnnouncementMarqueeBar } from "@/components/layout/AnnouncementMarqueeBar";
 import { useCart } from "@/context/CartContext";
 import { useWishlist } from "@/context/WishlistContext";
 import { useAuth } from "@/context/AuthContext";
 import { SearchModal } from "@/components/search/SearchModal";
 import { createWhatsAppChatUrl, STORE_PHONE_DISPLAY } from "@/lib/utils";
+import { AnnouncementBarSettings, AnnouncementItem, StoreSettings } from "@/types";
+import {
+  DEFAULT_ANNOUNCEMENTS,
+  DEFAULT_ANNOUNCEMENT_SETTINGS,
+} from "@/lib/data/announcements";
+import { DEFAULT_STORE_SETTINGS } from "@/lib/store";
 
 export function Header() {
   const pathname = usePathname();
@@ -37,6 +44,46 @@ export function Header() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>(DEFAULT_ANNOUNCEMENTS);
+  const [marqueeSettings, setMarqueeSettings] = useState<AnnouncementBarSettings>(
+    DEFAULT_ANNOUNCEMENT_SETTINGS
+  );
+  const [storeSettings, setStoreSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
+
+  useEffect(() => {
+    const loadAnnouncements = () => {
+      fetch("/api/announcements", { cache: "no-store" })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success) {
+            if (Array.isArray(data.items)) setAnnouncements(data.items);
+            if (data.settings) setMarqueeSettings(data.settings);
+          }
+        })
+        .catch(() => {});
+    };
+
+    const loadSettings = () => {
+      fetch("/api/settings", { cache: "no-store" })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success && data.settings) {
+            setStoreSettings(data.settings);
+          }
+        })
+        .catch(() => {});
+    };
+
+    loadAnnouncements();
+    loadSettings();
+
+    window.addEventListener("sh_announcements_updated", loadAnnouncements);
+    window.addEventListener("sh_settings_updated", loadSettings);
+    return () => {
+      window.removeEventListener("sh_announcements_updated", loadAnnouncements);
+      window.removeEventListener("sh_settings_updated", loadSettings);
+    };
+  }, []);
 
   // Ref used to detect outside clicks to close dropdown
   const navRef = useRef<HTMLElement>(null);
@@ -62,6 +109,21 @@ export function Header() {
     setActiveDropdown(null);
     setIsUserMenuOpen(false);
   }, [pathname]);
+
+  // Lock background scroll and support Escape key while mobile drawer is open
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isMobileMenuOpen]);
 
   const navLinks = [
     { label: "Home", href: "/" },
@@ -142,39 +204,13 @@ export function Header() {
 
   return (
     <>
-      {/* TOP ANNOUNCEMENT TICKER */}
-      <div className="bg-[#050507] text-brand-ivory text-[11px] border-b border-brand-gold/20 py-2 px-4">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1 text-center sm:text-left">
-          <div className="flex items-center gap-4 text-brand-ivory/80">
-            <span className="flex items-center gap-1">
-              <MapPin className="w-3 h-3 text-brand-gold" /> Ocean Mall, Clifton, Karachi
-            </span>
-            <span className="hidden md:flex items-center gap-1">
-              <Clock className="w-3 h-3 text-brand-gold" /> Open Daily: 11:30 AM - 11:00 PM
-            </span>
-          </div>
-          <div className="flex items-center gap-4">
-            <span className="text-brand-gold font-semibold tracking-wider flex items-center gap-1 text-[10px] sm:text-[11px]">
-              <Sparkles className="w-3 h-3 flex-shrink-0" />
-              FREE Delivery across Karachi on orders over Rs. 5,000
-            </span>
-            <Link
-              href="/track-order"
-              className="hidden sm:flex items-center gap-1 text-brand-gold hover:text-white font-semibold transition-colors"
-            >
-              <Truck className="w-3 h-3" /> Track Order
-            </Link>
-            <a
-              href={createWhatsAppChatUrl("Hello Sajid Hassan team! I have an inquiry.")}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden lg:flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-bold"
-            >
-              <Phone className="w-3 h-3" /> {STORE_PHONE_DISPLAY}
-            </a>
-          </div>
-        </div>
-      </div>
+      {/* TOP ANNOUNCEMENT MARQUEE BAR (Fixed phone remains stationary on right) */}
+      <AnnouncementMarqueeBar
+        items={announcements}
+        settings={marqueeSettings}
+        phoneDisplay={storeSettings.phoneDisplay || STORE_PHONE_DISPLAY}
+        whatsappNumber={storeSettings.whatsapp}
+      />
 
       {/* MAIN HEADER
           ─────────────────────────────────────────────────────────────
@@ -189,14 +225,16 @@ export function Header() {
         style={{ overflow: "visible" }}
       >
         <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-6 xl:px-8">
-          <div className="flex items-center h-[60px] sm:h-[68px] lg:h-[72px] xl:h-20 gap-1 sm:gap-2">
+          <div className="flex items-center h-14 sm:h-[68px] lg:h-[72px] xl:h-20 gap-1 sm:gap-2">
 
             {/* Hamburger — shown on mobile & tablet (below lg) */}
             <div className="flex lg:hidden flex-shrink-0">
               <button
+                type="button"
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="text-brand-ivory hover:text-brand-gold p-2 rounded-lg transition-colors"
+                className="text-brand-ivory hover:text-brand-gold p-1.5 sm:p-2 rounded-lg transition-colors flex items-center justify-center"
                 aria-label="Toggle navigation menu"
+                aria-expanded={isMobileMenuOpen}
               >
                 {isMobileMenuOpen
                   ? <X className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -453,43 +491,17 @@ export function Header() {
 
               {/* Cart */}
               <button
+                type="button"
                 onClick={() => setIsCartOpen(true)}
                 title="Cart"
-                className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 bg-brand-gold/10 hover:bg-brand-gold/20 border border-brand-gold/40 text-brand-gold hover:text-brand-gold-light rounded-xl transition-all"
+                aria-label={`Open shopping cart with ${itemCount} items`}
+                className="flex items-center gap-1 !min-h-0 h-9 sm:h-auto px-2.5 sm:px-3 py-1.5 sm:py-2 bg-brand-gold/10 hover:bg-brand-gold/20 border border-brand-gold/40 text-brand-gold hover:text-brand-gold-light rounded-xl transition-all"
               >
                 <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
                 <span className="text-xs font-bold font-sans">{itemCount}</span>
               </button>
             </div>
           </div>
-        </div>
-
-        {/* MOBILE / TABLET QUICK SCROLL BAR (below lg only) */}
-        <div className="lg:hidden bg-[#07070a] border-t border-brand-gold/20 px-3 py-2 overflow-x-auto no-scrollbar flex items-center gap-1.5">
-          {navLinks.map((link) => {
-            const isActive =
-              pathname === link.href ||
-              (link.href !== "/" && pathname.startsWith(link.href));
-            return (
-              <Link
-                key={link.label}
-                href={link.href}
-                className={`px-3 py-1.5 rounded-full text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap transition-all flex-shrink-0 ${
-                  isActive
-                    ? "bg-brand-gold text-brand-black shadow-gold font-bold"
-                    : "bg-white/5 text-brand-ivory/85 hover:text-brand-gold hover:bg-white/10 border border-brand-gold/20"
-                }`}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
-          <Link
-            href="/custom-perfume"
-            className="px-3 py-1.5 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider whitespace-nowrap bg-brand-gold/20 border border-brand-gold text-brand-gold-light flex-shrink-0 flex items-center gap-1 shadow-sm"
-          >
-            <Sparkles className="w-3 h-3 text-brand-gold" /> Custom
-          </Link>
         </div>
       </header>
 
@@ -642,7 +654,7 @@ function MobileNavAccordion({
             <div className="flex items-center">
               <Link
                 href={link.href}
-                onClick={hasSub ? undefined : onClose}
+                onClick={onClose}
                 className={`flex-1 py-3 pr-2 text-sm font-semibold uppercase tracking-wider transition-colors ${
                   isActive ? "text-brand-gold" : "text-brand-ivory hover:text-brand-gold"
                 }`}
@@ -651,9 +663,11 @@ function MobileNavAccordion({
               </Link>
               {hasSub && (
                 <button
+                  type="button"
                   onClick={() => setOpenItem(isOpen ? null : link.label)}
                   className="p-2 text-brand-ivory/50 hover:text-brand-gold transition-colors"
                   aria-label={isOpen ? "Collapse" : "Expand"}
+                  aria-expanded={isOpen}
                 >
                   <ChevronDown
                     className={`w-4 h-4 transition-transform duration-200 ${

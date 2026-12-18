@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { MessageCircle, CheckCircle2, Save, Send, Sparkles, Copy, Check } from "lucide-react";
 import { WhatsAppTemplate } from "@/types";
 import { createWhatsAppChatUrl } from "@/lib/utils";
+import { adminFetch } from "@/lib/admin-fetch";
 
 export function AdminWhatsAppTab() {
   const [templates, setTemplates] = useState<WhatsAppTemplate[]>([]);
@@ -15,7 +16,7 @@ export function AdminWhatsAppTab() {
   const fetchTemplates = async () => {
     try {
       setIsLoading(true);
-      const res = await fetch("/api/whatsapp");
+      const res = await adminFetch("/api/whatsapp");
       const data = await res.json();
       if (data.success && data.templates) {
         setTemplates(data.templates);
@@ -39,9 +40,8 @@ export function AdminWhatsAppTab() {
 
   const handleSaveTemplate = async (template: WhatsAppTemplate) => {
     try {
-      const res = await fetch("/api/whatsapp", {
+      const res = await adminFetch("/api/whatsapp", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(template),
       });
       const data = await res.json();

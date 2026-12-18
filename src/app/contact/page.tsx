@@ -23,32 +23,36 @@ export default function ContactPage() {
   const [message, setMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim() || !message.trim()) return;
 
-    // Save inquiry to local storage or submit
+    setIsSubmitting(true);
     try {
-      const stored = localStorage.getItem("sh_customer_inquiries");
-      const list = stored ? JSON.parse(stored) : [];
-      list.push({
-        name,
-        phone,
-        email,
-        subject,
-        message,
-        date: new Date().toISOString(),
+      const res = await fetch("/api/inquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          phone: phone.trim(),
+          email: email.trim() || undefined,
+          subject,
+          message: message.trim(),
+        }),
       });
-      localStorage.setItem("sh_customer_inquiries", JSON.stringify(list));
+      if (!res.ok) throw new Error("Failed to send inquiry");
+      setSubmitted(true);
+      setName("");
+      setPhone("");
+      setEmail("");
+      setMessage("");
     } catch (err) {
       console.error(err);
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setSubmitted(true);
-    setName("");
-    setPhone("");
-    setEmail("");
-    setMessage("");
   };
 
   const handleWhatsAppContact = () => {
@@ -245,9 +249,10 @@ export default function ContactPage() {
                 <div className="sm:col-span-2 pt-2">
                   <button
                     type="submit"
-                    className="bg-brand-black hover:bg-brand-gold text-brand-gold hover:text-brand-black px-8 py-3.5 rounded-xl font-serif font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-md"
+                    disabled={isSubmitting}
+                    className="bg-brand-black hover:bg-brand-gold text-brand-gold hover:text-brand-black px-8 py-3.5 rounded-xl font-serif font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-md disabled:opacity-60"
                   >
-                    <Send className="w-4 h-4" /> Submit Inquiry
+                    <Send className="w-4 h-4" /> {isSubmitting ? "Submitting..." : "Submit Inquiry"}
                   </button>
                 </div>
               </form>

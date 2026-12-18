@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Star, CheckCircle2, XCircle, Trash2, ShieldCheck, Filter, RefreshCw } from "lucide-react";
 import { Review } from "@/types";
+import { adminFetch } from "@/lib/admin-fetch";
 
 export function AdminReviewsTab() {
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -13,7 +14,7 @@ export function AdminReviewsTab() {
   const fetchReviews = async () => {
     try {
       setIsLoading(true);
-      const res = await fetch("/api/reviews?all=true");
+      const res = await adminFetch("/api/reviews?all=true");
       const data = await res.json();
       if (data.success && data.reviews) {
         setReviews(data.reviews);
@@ -32,9 +33,8 @@ export function AdminReviewsTab() {
   const handleToggleApproval = async (revId: string, currentStatus: boolean | undefined) => {
     const newStatus = !currentStatus;
     try {
-      const res = await fetch("/api/reviews", {
+      const res = await adminFetch("/api/reviews", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reviewId: revId, isApproved: newStatus }),
       });
       const data = await res.json();
@@ -53,7 +53,7 @@ export function AdminReviewsTab() {
   const handleDelete = async (revId: string) => {
     if (!confirm("Are you sure you want to permanently delete this customer review?")) return;
     try {
-      const res = await fetch(`/api/reviews?id=${revId}`, { method: "DELETE" });
+      const res = await adminFetch(`/api/reviews?id=${revId}`, { method: "DELETE" });
       const data = await res.json();
       if (data.success) {
         setReviews((prev) => prev.filter((r) => r.id !== revId));

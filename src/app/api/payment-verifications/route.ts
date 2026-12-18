@@ -4,10 +4,17 @@ import {
   saveServerPaymentVerification,
   PaymentVerificationRecord,
 } from "@/lib/server-store";
+import { requireAdminFromRequest } from "@/lib/auth-server";
 
-// GET /api/payment-verifications
+export const dynamic = "force-dynamic";
+
+// GET /api/payment-verifications (Admin only)
 export async function GET(request: NextRequest) {
   try {
+    const auth = requireAdminFromRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+    }
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
     let records = await getServerPaymentVerifications();

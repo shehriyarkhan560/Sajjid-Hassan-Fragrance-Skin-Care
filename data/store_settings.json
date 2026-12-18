@@ -1,0 +1,19 @@
+{
+  "storeName": "SAJID HASSAN – FRAGRANCE & SKIN CARE",
+  "tagline": "LUXURY IN EVERY DROP",
+  "whatsapp": "923212378401",
+  "phoneDisplay": "0321-2378401",
+  "address": "Shop #139, 1st Floor, Ocean Mall, Clifton, Karachi, Pakistan",
+  "city": "Karachi",
+  "currency": "PKR",
+  "shippingFeeKarachi": 200,
+  "shippingFeeNationwide": 250,
+  "freeShippingThreshold": 5000,
+  "businessHours": "Mon - Sun: 11:30 AM - 11:00 PM",
+  "socialLinks": {
+    "instagram": "https://instagram.com",
+    "facebook": "https://facebook.com",
+    "tiktok": "https://tiktok.com",
+    "youtube": "https://youtube.com"
+  }
+}

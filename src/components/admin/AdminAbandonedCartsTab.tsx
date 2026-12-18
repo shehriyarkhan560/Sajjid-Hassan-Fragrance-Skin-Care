@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { ShoppingCart, MessageCircle, RefreshCw, CheckCircle2, Clock, Phone, Mail } from "lucide-react";
 import { AbandonedCart } from "@/types";
 import { formatPrice, createWhatsAppChatUrl } from "@/lib/utils";
+import { adminFetch } from "@/lib/admin-fetch";
 
 export function AdminAbandonedCartsTab() {
   const [carts, setCarts] = useState<AbandonedCart[]>([]);
@@ -12,7 +13,7 @@ export function AdminAbandonedCartsTab() {
   const fetchCarts = async () => {
     try {
       setIsLoading(true);
-      const res = await fetch("/api/abandoned-carts");
+      const res = await adminFetch("/api/abandoned-carts");
       const data = await res.json();
       if (data.success && data.carts) {
         setCarts(data.carts);
@@ -31,9 +32,8 @@ export function AdminAbandonedCartsTab() {
   const handleToggleRecovered = async (cart: AbandonedCart) => {
     const updated = { ...cart, recovered: !cart.recovered };
     try {
-      const res = await fetch("/api/abandoned-carts", {
+      const res = await adminFetch("/api/abandoned-carts", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updated),
       });
       const data = await res.json();

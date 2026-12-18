@@ -1,16 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerStockMovements, adjustProductStock } from "@/lib/server-store";
-import { getAllProducts } from "@/lib/store";
+import { getServerProductsList } from "@/lib/custom-studio-store";
+import { requireAdminFromRequest } from "@/lib/auth-server";
+import { recordAdminAuditLog } from "@/lib/audit-store";
 
-// GET /api/inventory
-export async function GET() {
+export const dynamic = "force-dynamic";
+
+// GET /api/inventory (Admin only - uses authoritative server product store)
+export async function GET(request: NextRequest) {
   try {
-    const products = getAllProducts();
-    const movements = await getServerStockMovements();
+    const auth = requireAdminFromRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+    }
+
+    const [products, movements] = await Promise.all([
+      getServerProductsList(),
+      getServerStockMovements(),
+    ]);
 
     const lowStockThreshold = 5;
-    const lowStockProducts = products.filter((p) => p.stockQuantity <= lowStockThreshold);
-    const outOfStockProducts = products.filter((p) => p.stockQuantity === 0);
+    const lowStockProducts = products.filter((p) => p.isActive !== false && p.stockQuantity <= lowStockThreshold);
+    const outOfStockProducts = products.filter((p) => p.isActive !== false && p.stockQuantity === 0);
 
     return NextResponse.json({
       success: true,
@@ -29,9 +40,14 @@ export async function GET() {
   }
 }
 
-// POST /api/inventory (Manual adjustment or restock)
+// POST /api/inventory (Admin manual stock adjustment or restock)
 export async function POST(request: NextRequest) {
   try {
+    const auth = requireAdminFromRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+    }
+
     const { productId, delta, changeType = "manual_adjustment", reason } = await request.json();
 
     if (!productId || delta === undefined) {
@@ -39,6 +55,15 @@ export async function POST(request: NextRequest) {
     }
 
     const res = await adjustProductStock(productId, Number(delta), changeType, reason || "Admin manual adjustment");
+    if (res.success) {
+      await recordAdminAuditLog({
+        actorEmail: auth.email,
+        action: "ADJUST_STOCK",
+        entityType: "inventory",
+        entityId: productId,
+        summary: `Adjusted stock by ${Number(delta) >= 0 ? `+${delta}` : delta} (new stock: ${res.newStock})`,
+      });
+    }
     return NextResponse.json(res);
   } catch (err: any) {
     console.error("POST /api/inventory error:", err);

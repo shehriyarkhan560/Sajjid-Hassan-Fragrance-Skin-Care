@@ -145,26 +145,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const loginAsAdmin = async (passcode = "admin123") => {
-    const res = await login("admin@sajidhassan.pk", passcode, true);
-    if (res.success) {
-      return true;
-    }
-    // Fallback if network blocked
-    if (passcode === "admin123" || passcode === "sajid2026") {
-      const adminProfile: UserProfile = {
-        id: "admin-sajid-hassan",
-        email: "admin@sajidhassan.pk",
-        fullName: "Sajid Hassan (Administrator)",
-        role: "admin",
-        phone: "0321-2378401",
-        whatsapp: "03212378401",
-      };
-      setUser(adminProfile);
-      localStorage.setItem(AUTH_USER_KEY, JSON.stringify(adminProfile));
-      return true;
-    }
-    return false;
+  const loginAsAdmin = async (passcode = "") => {
+    if (!passcode.trim()) return false;
+    const res = await login("admin@sajidhassan.pk", passcode.trim(), true);
+    return Boolean(res.success && res.user?.role === "admin");
   };
 
   const logout = async () => {

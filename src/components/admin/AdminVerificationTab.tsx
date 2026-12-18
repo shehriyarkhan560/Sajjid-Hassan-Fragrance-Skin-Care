@@ -16,6 +16,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { formatPrice, createWhatsAppChatUrl } from "@/lib/utils";
+import { adminFetch } from "@/lib/admin-fetch";
 
 interface VerificationRecord {
   id: string;
@@ -46,7 +47,7 @@ export function AdminVerificationTab() {
   const fetchRecords = async () => {
     try {
       setIsLoading(true);
-      const res = await fetch("/api/payment-verifications");
+      const res = await adminFetch("/api/payment-verifications");
       const data = await res.json();
       if (data.success && data.verifications) {
         setRecords(data.verifications);
@@ -74,9 +75,8 @@ export function AdminVerificationTab() {
     };
 
     try {
-      const res = await fetch("/api/payment-verifications", {
+      const res = await adminFetch("/api/payment-verifications", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       const data = await res.json();

@@ -19,6 +19,7 @@ import {
   Copy,
 } from "lucide-react";
 import { PaymentMethodConfig } from "@/types";
+import { adminFetch } from "@/lib/admin-fetch";
 
 export function AdminPaymentsTab() {
   const [methods, setMethods] = useState<PaymentMethodConfig[]>([]);
@@ -126,9 +127,8 @@ export function AdminPaymentsTab() {
     };
 
     try {
-      const res = await fetch("/api/payment-methods", {
+      const res = await adminFetch("/api/payment-methods", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       const data = await res.json();
@@ -146,9 +146,8 @@ export function AdminPaymentsTab() {
   const handleToggleActive = async (m: PaymentMethodConfig) => {
     const updated = { ...m, isActive: !m.isActive };
     try {
-      const res = await fetch("/api/payment-methods", {
+      const res = await adminFetch("/api/payment-methods", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updated),
       });
       const data = await res.json();
@@ -163,7 +162,7 @@ export function AdminPaymentsTab() {
   const handleDelete = async (id: string, name: string) => {
     if (!confirm(`Are you sure you want to delete payment method "${name}"?`)) return;
     try {
-      const res = await fetch(`/api/payment-methods?id=${id}`, { method: "DELETE" });
+      const res = await adminFetch(`/api/payment-methods?id=${id}`, { method: "DELETE" });
       const data = await res.json();
       if (data.success) {
         setMethods(data.methods);

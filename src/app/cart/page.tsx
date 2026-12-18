@@ -1,16 +1,31 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Trash2, Plus, Minus, ArrowRight, ShoppingBag, MessageCircle, Sparkles, ShieldCheck } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { formatPrice, createWhatsAppChatUrl } from "@/lib/utils";
-import { getStoreSettings } from "@/lib/store";
+import { DEFAULT_STORE_SETTINGS } from "@/lib/store";
+import { StoreSettings } from "@/types";
 
 export default function CartPage() {
   const { cart, removeFromCart, updateQuantity, subtotal, shippingFee, total } = useCart();
-  const settings = getStoreSettings();
+  const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
+
+  useEffect(() => {
+    const loadSettings = () => {
+      fetch("/api/settings", { cache: "no-store" })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data?.success && data.settings) setSettings(data.settings);
+        })
+        .catch(() => {});
+    };
+    loadSettings();
+    window.addEventListener("sh_settings_updated", loadSettings);
+    return () => window.removeEventListener("sh_settings_updated", loadSettings);
+  }, []);
 
   const handleWhatsAppCartOrder = () => {
     let message = `*SAJID HASSAN – FULL CART ORDER INQUIRY*\n----------------------------------------\n`;

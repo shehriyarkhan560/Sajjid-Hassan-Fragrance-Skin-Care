@@ -241,3 +241,54 @@ img {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
+
+/* ─────────────────────────────────── */
+/* ANNOUNCEMENT MARQUEE ANIMATIONS     */
+/* ─────────────────────────────────── */
+@keyframes sh-marquee-ltr {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+@keyframes sh-marquee-rtl {
+  0% {
+    transform: translate3d(0%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.sh-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.sh-marquee-ltr {
+  animation-name: sh-marquee-ltr;
+}
+
+.sh-marquee-rtl {
+  animation-name: sh-marquee-rtl;
+}
+
+.sh-marquee-pause:hover .sh-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-marquee-track {
+    animation: none !important;
+    transform: none !important;
+  }
+  .sh-marquee-container {
+    overflow-x: auto !important;
+  }
+}

@@ -25,11 +25,35 @@ export function ProductReviewsSection({ productId, productName }: ProductReviews
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
+  const computeSummary = (list: Review[]): ProductRatingSummary => {
+    const count = list.length;
+    if (count === 0) {
+      return { average: 0, count: 0, breakdown: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 } };
+    }
+    const breakdown = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    let sum = 0;
+    for (const r of list) {
+      const star = Math.min(5, Math.max(1, Math.round(Number(r.rating) || 5))) as 1 | 2 | 3 | 4 | 5;
+      breakdown[star] += 1;
+      sum += star;
+    }
+    return { average: Number((sum / count).toFixed(1)), count, breakdown };
+  };
+
   const loadReviews = () => {
-    const list = getReviewsByProductId(productId);
-    setReviews(list);
-    const sum = getProductRatingSummary(productId);
-    setSummary(sum);
+    const localList = getReviewsByProductId(productId);
+    setReviews(localList);
+    setSummary(getProductRatingSummary(productId));
+
+    fetch(`/api/reviews?productId=${encodeURIComponent(productId)}`, { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.reviews)) {
+          setReviews(data.reviews);
+          setSummary(computeSummary(data.reviews));
+        }
+      })
+      .catch(() => {});
   };
 
   useEffect(() => {
@@ -40,13 +64,13 @@ export function ProductReviewsSection({ productId, productName }: ProductReviews
     return () => window.removeEventListener("sh_reviews_updated", handleUpdate);
   }, [productId]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!authorName.trim() || !comment.trim()) return;
 
     setIsSubmitting(true);
     try {
-      saveProductReview({
+      const payload = {
         productId,
         authorName: authorName.trim(),
         authorCity: authorCity.trim() || "Karachi",
@@ -54,7 +78,21 @@ export function ProductReviewsSection({ productId, productName }: ProductReviews
         title: title.trim() || "Verified Experience",
         comment: comment.trim(),
         isVerifiedPurchase: true,
+      };
+
+      const res = await fetch("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       });
+      const data = await res.json();
+      if (res.ok && data?.success && data.review) {
+        const nextList = [data.review, ...reviews];
+        setReviews(nextList);
+        setSummary(computeSummary(nextList));
+      } else {
+        saveProductReview(payload);
+      }
 
       setSubmitSuccess(true);
       setAuthorName("");

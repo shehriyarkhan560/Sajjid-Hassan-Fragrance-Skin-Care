@@ -18,7 +18,7 @@ import {
   Clock,
   ChevronRight,
 } from "lucide-react";
-import { getProductBySlug, getAllProducts } from "@/lib/store";
+import { getProductBySlug, getAllProducts, syncProductsFromServer } from "@/lib/store";
 import { Product, ProductVariant } from "@/types";
 import { formatPrice, createWhatsAppChatUrl, generateProductInquiryMessage, STORE_PHONE_DISPLAY } from "@/lib/utils";
 import { useCart } from "@/context/CartContext";
@@ -60,6 +60,15 @@ export default function ProductDetailPage({ params: propParams }: { params?: { s
         setSelectedVariant(found.variants[0]);
       }
     }
+    syncProductsFromServer(true).then((list) => {
+      const serverFound = list.find((p) => p.slug === slug || p.id === slug);
+      if (serverFound) {
+        setProduct(serverFound);
+        if (serverFound.variants && serverFound.variants.length > 0) {
+          setSelectedVariant((prev) => prev || serverFound.variants![0]);
+        }
+      }
+    });
   }, [slug]);
 
   if (!product) {

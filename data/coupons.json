@@ -1,0 +1,25 @@
+[
+  {
+    "id": "cpn-luxury10",
+    "code": "LUXURY10",
+    "discountType": "percentage",
+    "discountValue": 10,
+    "minOrderValue": 3000,
+    "maxDiscountLimit": 2000,
+    "usageLimit": 500,
+    "usedCount": 14,
+    "expiryDate": "2027-03-16T12:49:28.092Z",
+    "isActive": true
+  },
+  {
+    "id": "cpn-welcome500",
+    "code": "WELCOME500",
+    "discountType": "fixed",
+    "discountValue": 500,
+    "minOrderValue": 5000,
+    "usageLimit": 200,
+    "usedCount": 28,
+    "expiryDate": "2027-02-14T12:49:28.092Z",
+    "isActive": true
+  }
+]

@@ -62,7 +62,7 @@ export function AdminOrdersTab() {
   const fetchOrders = async () => {
     try {
       setIsLoading(true);
-      const res = await fetch("/api/orders");
+      const res = await adminFetch("/api/orders");
       const data = await res.json();
       if (data.success && data.orders) {
         setOrders(data.orders);

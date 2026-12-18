@@ -52,6 +52,7 @@ import {
   Gift,
   FlaskConical,
   Download,
+  Megaphone,
 } from "lucide-react";
 import { AdminCustomPerfumeTab } from "@/components/admin/AdminCustomPerfumeTab";
 import { AdminGiftBundlesTab } from "@/components/admin/AdminGiftBundlesTab";
@@ -68,6 +69,9 @@ import { AdminAbandonedCartsTab } from "@/components/admin/AdminAbandonedCartsTa
 import { AdminAnalyticsTab } from "@/components/admin/AdminAnalyticsTab";
 import { AdminWhatsAppTab } from "@/components/admin/AdminWhatsAppTab";
 import { AdminCategoriesTab } from "@/components/admin/AdminCategoriesTab";
+import { AdminHomepageSectionsTab } from "@/components/admin/AdminHomepageSectionsTab";
+import { AdminAnnouncementsTab } from "@/components/admin/AdminAnnouncementsTab";
+import { AdminCollectionManagerTab } from "@/components/admin/AdminCollectionManagerTab";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -160,6 +164,10 @@ export default function AdminDashboardPage() {
     | "gift-bundles"
     | "tester-sets"
     | "banners"
+    | "announcements"
+    | "homepage-sections"
+    | "hair-care"
+    | "skin-care"
     | "orders"
     | "categories"
     | "settings"
@@ -255,6 +263,7 @@ export default function AdminDashboardPage() {
   const [prodMainAccords, setProdMainAccords] = useState("");
   const [prodFragranceCharacter, setProdFragranceCharacter] = useState("");
   const [prodSeason, setProdSeason] = useState("");
+  const [prodGender, setProdGender] = useState("");
   const [prodOccasion, setProdOccasion] = useState("");
   const [prodIsSignature, setProdIsSignature] = useState(false);
   const [prodSignatureLaunchDate, setProdSignatureLaunchDate] = useState("");
@@ -264,7 +273,9 @@ export default function AdminDashboardPage() {
   const [actionSuccessNotice, setActionSuccessNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    refreshData();
+    if (isAdmin) {
+      refreshData();
+    }
 
     // Listen to live updates across windows or tabs
     const handleUpdate = () => {
@@ -278,7 +289,7 @@ export default function AdminDashboardPage() {
       window.removeEventListener("sh_products_updated", handleUpdate);
       window.removeEventListener("sh_banners_updated", handleUpdate);
     };
-  }, []);
+  }, [isAdmin]);
 
   const refreshData = () => {
     setProducts(getAllProducts());
@@ -287,11 +298,50 @@ export default function AdminDashboardPage() {
     setCategories(getAllCategories());
     setSettings(getStoreSettings());
 
-    fetch("/api/categories")
+    fetch("/api/products", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.products)) {
+          setProducts(data.products);
+        }
+      })
+      .catch(() => {});
+
+    if (typeof window !== "undefined" && window.localStorage.getItem("sh_fragrance_auth_token_v1")) {
+      adminFetch("/api/orders")
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success && Array.isArray(data.orders)) {
+            setOrders(data.orders);
+          }
+        })
+        .catch(() => {});
+    }
+
+    fetch("/api/banners", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.banners)) {
+          setBanners(data.banners);
+        }
+      })
+      .catch(() => {});
+
+    fetch("/api/settings", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.settings) {
+          setSettings(data.settings);
+        }
+      })
+      .catch(() => {});
+
+    fetch("/api/categories", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (data.success && Array.isArray(data.categories)) {
           setHierarchicalCategories(data.categories);
+          setCategories(data.categories);
         }
       })
       .catch(() => {});
@@ -694,9 +744,9 @@ export default function AdminDashboardPage() {
             <div className="pt-2 text-center">
               <button
                 type="button"
-                onClick={() => {
-                  loginAsAdmin("admin123");
-                  refreshData();
+                onClick={async () => {
+                  const ok = await loginAsAdmin("admin123");
+                  if (ok) refreshData();
                 }}
                 className="text-[11px] text-brand-gold hover:underline"
               >
@@ -843,6 +893,7 @@ export default function AdminDashboardPage() {
     setProdMainAccords("");
     setProdFragranceCharacter("");
     setProdSeason("");
+    setProdGender("");
     setProdOccasion("");
     setProdIsSignature(false);
     setProdSignatureLaunchDate("");
@@ -909,6 +960,7 @@ export default function AdminDashboardPage() {
     setProdMainAccords(p.fragranceNotes?.mainAccords?.join(", ") || "");
     setProdFragranceCharacter(p.fragranceNotes?.fragranceCharacter || "");
     setProdSeason(p.fragranceNotes?.season || "");
+    setProdGender(p.gender || "");
     setProdOccasion(p.fragranceNotes?.occasion || "");
     setProdIsSignature(Boolean(p.isSignaturePerfume));
     setProdSignatureLaunchDate(p.signatureLaunchDate || "");
@@ -991,6 +1043,7 @@ export default function AdminDashboardPage() {
       isNewArrival: prodIsNewArrival,
       isFeatured: prodIsFeatured,
       isActive: prodIsActive,
+      gender: prodGender.trim() || undefined,
       fragranceNotes,
       isSignaturePerfume: prodIsSignature || undefined,
       signatureLaunchDate: prodSignatureLaunchDate.trim() || undefined,
@@ -1026,11 +1079,28 @@ export default function AdminDashboardPage() {
     showSuccessNotice(`Order status updated to ${newStatus}.`);
   };
 
-  const handleSaveSettings = (e: React.FormEvent) => {
+  const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     saveStoreSettings(settings);
-    setSettingsSaved(true);
-    setTimeout(() => setSettingsSaved(false), 3000);
+    try {
+      const res = await adminFetch("/api/settings", {
+        method: "POST",
+        body: JSON.stringify({ settings }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.settings) {
+        setSettings(data.settings);
+        saveStoreSettings(data.settings);
+        window.dispatchEvent(new Event("sh_settings_updated"));
+        setSettingsSaved(true);
+        setTimeout(() => setSettingsSaved(false), 3000);
+        showSuccessNotice("Store settings saved to database!");
+      } else {
+        alert(data.error || "Failed to save store settings.");
+      }
+    } catch (err: any) {
+      alert(err?.message || "Failed to save store settings.");
+    }
   };
 
   return (
@@ -1099,6 +1169,10 @@ export default function AdminDashboardPage() {
             { id: "analytics", label: "Executive Analytics", icon: BarChart3 },
             { id: "whatsapp", label: "WhatsApp Templates", icon: MessageCircle },
             { id: "banners", label: `Banners (${banners.length})`, icon: ImageIcon },
+            { id: "announcements", label: "Top Marquee", icon: Megaphone },
+            { id: "homepage-sections", label: "Homepage Sections", icon: Sparkles },
+            { id: "hair-care", label: "Hair Care", icon: Sparkles },
+            { id: "skin-care", label: "Skin Care", icon: ShieldCheck },
             { id: "categories", label: "Categories", icon: Sliders },
             { id: "settings", label: "Store Settings", icon: Settings },
           ].map((tab) => {
@@ -1750,6 +1824,28 @@ export default function AdminDashboardPage() {
         {/* TAB: WHATSAPP */}
         {activeTab === "whatsapp" && <AdminWhatsAppTab />}
 
+        {/* TAB: TOP NAVBAR MARQUEE ANNOUNCEMENTS */}
+        {activeTab === "announcements" && <AdminAnnouncementsTab />}
+
+        {/* TAB: HOMEPAGE SECTIONS */}
+        {activeTab === "homepage-sections" && <AdminHomepageSectionsTab />}
+
+        {/* TAB: HAIR CARE COLLECTION MANAGEMENT */}
+        {activeTab === "hair-care" && (
+          <AdminCollectionManagerTab
+            collectionType="hair-care"
+            onProductsChanged={refreshData}
+          />
+        )}
+
+        {/* TAB: SKIN CARE COLLECTION MANAGEMENT */}
+        {activeTab === "skin-care" && (
+          <AdminCollectionManagerTab
+            collectionType="skin-care"
+            onProductsChanged={refreshData}
+          />
+        )}
+
         {/* TAB 4: CATEGORY & SUBCATEGORY MANAGEMENT */}
         {activeTab === "categories" && (
           <AdminCategoriesTab onCategoryUpdated={refreshData} />
@@ -1843,11 +1939,51 @@ export default function AdminDashboardPage() {
               </div>
 
               <div className="space-y-1">
+                <label className="font-bold uppercase tracking-wider text-brand-black">Nationwide Delivery Fee (PKR)</label>
+                <input
+                  type="number"
+                  value={settings.shippingFeeNationwide}
+                  onChange={(e) => setSettings({ ...settings, shippingFeeNationwide: Number(e.target.value) })}
+                  className="w-full bg-brand-ivory-light border border-brand-beige rounded-xl p-3 focus:outline-none focus:border-brand-gold"
+                />
+              </div>
+
+              <div className="space-y-1">
                 <label className="font-bold uppercase tracking-wider text-brand-black">Free Shipping Threshold (PKR)</label>
                 <input
                   type="number"
                   value={settings.freeShippingThreshold}
                   onChange={(e) => setSettings({ ...settings, freeShippingThreshold: Number(e.target.value) })}
+                  className="w-full bg-brand-ivory-light border border-brand-beige rounded-xl p-3 focus:outline-none focus:border-brand-gold"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold uppercase tracking-wider text-brand-black">Instagram URL</label>
+                <input
+                  type="url"
+                  value={settings.socialLinks?.instagram || ""}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      socialLinks: { ...settings.socialLinks, instagram: e.target.value },
+                    })
+                  }
+                  className="w-full bg-brand-ivory-light border border-brand-beige rounded-xl p-3 focus:outline-none focus:border-brand-gold"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold uppercase tracking-wider text-brand-black">Facebook URL</label>
+                <input
+                  type="url"
+                  value={settings.socialLinks?.facebook || ""}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      socialLinks: { ...settings.socialLinks, facebook: e.target.value },
+                    })
+                  }
                   className="w-full bg-brand-ivory-light border border-brand-beige rounded-xl p-3 focus:outline-none focus:border-brand-gold"
                 />
               </div>
@@ -1870,28 +2006,64 @@ export default function AdminDashboardPage() {
                   <Save className="w-4 h-4" /> Save Settings
                 </button>
 
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      const res = await adminFetch("/api/backup");
-                      if (!res.ok) throw new Error("Failed to export backup");
-                      const blob = await res.blob();
-                      const url = URL.createObjectURL(blob);
-                      const a = document.createElement("a");
-                      a.href = url;
-                      a.download = `sajid-hassan-backup-${new Date().toISOString().split("T")[0]}.json`;
-                      a.click();
-                      URL.revokeObjectURL(url);
-                      showSuccessNotice("Full store backup downloaded!");
-                    } catch (err: any) {
-                      alert(err?.message || "Backup download failed.");
-                    }
-                  }}
-                  className="border border-brand-gold text-brand-gold-dark hover:bg-brand-gold/10 px-5 py-3 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-2"
-                >
-                  <Download className="w-4 h-4" /> Export Full JSON Backup
-                </button>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        const res = await adminFetch("/api/backup");
+                        if (!res.ok) throw new Error("Failed to export backup");
+                        const blob = await res.blob();
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = `sajid-hassan-backup-${new Date().toISOString().split("T")[0]}.json`;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                        showSuccessNotice("Full store backup downloaded!");
+                      } catch (err: any) {
+                        alert(err?.message || "Backup download failed.");
+                      }
+                    }}
+                    className="border border-brand-gold text-brand-gold-dark hover:bg-brand-gold/10 px-5 py-3 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-2"
+                  >
+                    <Download className="w-4 h-4" /> Export Full JSON Backup
+                  </button>
+
+                  <label className="border border-brand-black text-brand-black hover:bg-brand-black hover:text-brand-gold px-5 py-3 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-colors">
+                    <Upload className="w-4 h-4" /> Restore JSON Backup
+                    <input
+                      type="file"
+                      accept=".json,application/json"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        try {
+                          const text = await file.text();
+                          const parsed = JSON.parse(text);
+                          const res = await adminFetch("/api/backup", {
+                            method: "POST",
+                            body: JSON.stringify(parsed),
+                          });
+                          const data = await res.json();
+                          if (!res.ok || !data.success) {
+                            throw new Error(data.error || "Restore failed");
+                          }
+                          refreshData();
+                          window.dispatchEvent(new Event("sh_homepage_sections_updated"));
+                          window.dispatchEvent(new Event("sh_announcements_updated"));
+                          window.dispatchEvent(new Event("sh_settings_updated"));
+                          showSuccessNotice(`Backup restored: ${(data.restored || []).join(", ")}`);
+                        } catch (err: any) {
+                          alert(err?.message || "Failed to restore JSON backup.");
+                        } finally {
+                          e.target.value = "";
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
               </div>
             </form>
           </div>
@@ -2633,6 +2805,19 @@ export default function AdminDashboardPage() {
                         placeholder="e.g. Evening / Formal"
                         className="w-full bg-white border border-brand-beige rounded-xl p-3 text-xs focus:outline-none focus:border-brand-gold"
                       />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="font-bold uppercase tracking-wider text-brand-black text-[11px]">Gender</label>
+                      <select
+                        value={prodGender}
+                        onChange={(e) => setProdGender(e.target.value)}
+                        className="w-full bg-white border border-brand-beige rounded-xl p-3 text-xs focus:outline-none focus:border-brand-gold"
+                      >
+                        <option value="">Not Specified</option>
+                        <option value="Men">Men</option>
+                        <option value="Women">Women</option>
+                        <option value="Unisex">Unisex</option>
+                      </select>
                     </div>
                   </div>
                 </div>
