@@ -21,7 +21,6 @@ interface AuthContextType {
   login: (email: string, password?: string, rememberMe?: boolean) => Promise<{ success: boolean; message?: string; user?: UserProfile }>;
   register: (fullName: string, email: string, phone: string, password?: string) => Promise<{ success: boolean; message?: string; user?: UserProfile }>;
   logout: () => Promise<void>;
-  loginAsAdmin: (passcode?: string) => Promise<boolean>;
   updateProfile: (data: { fullName?: string; phone?: string; whatsapp?: string }) => Promise<{ success: boolean; message?: string }>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<{ success: boolean; message?: string }>;
   refreshUser: () => Promise<void>;
@@ -137,12 +136,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setIsLoading(false);
       return { success: false, message: err?.message || "Network error. Please try again." };
     }
-  };
-
-  const loginAsAdmin = async (passcode = "") => {
-    if (!passcode.trim()) return false;
-    const res = await login("admin@sajidhassan.pk", passcode.trim(), true);
-    return Boolean(res.success && res.user?.role === "admin");
   };
 
   const logout = async () => {
@@ -309,7 +302,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         login,
         register,
         logout,
-        loginAsAdmin,
         updateProfile,
         changePassword,
         refreshUser,

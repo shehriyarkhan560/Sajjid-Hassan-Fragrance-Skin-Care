@@ -72,6 +72,7 @@ import { AdminCategoriesTab } from "@/components/admin/AdminCategoriesTab";
 import { AdminHomepageSectionsTab } from "@/components/admin/AdminHomepageSectionsTab";
 import { AdminAnnouncementsTab } from "@/components/admin/AdminAnnouncementsTab";
 import { AdminCollectionManagerTab } from "@/components/admin/AdminCollectionManagerTab";
+import { AdminSecurityTab } from "@/components/admin/AdminSecurityTab";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -184,6 +185,7 @@ export default function AdminDashboardPage() {
     | "abandoned"
     | "analytics"
     | "whatsapp"
+    | "security"
   >("products");
 
   // Data states
@@ -1255,6 +1257,7 @@ export default function AdminDashboardPage() {
             { id: "hair-care", label: "Hair Care", icon: Sparkles },
             { id: "skin-care", label: "Skin Care", icon: ShieldCheck },
             { id: "categories", label: "Categories", icon: Sliders },
+            { id: "security", label: "Admin Access & Security", icon: Shield },
             { id: "settings", label: "Store Settings", icon: Settings },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -1942,6 +1945,9 @@ export default function AdminDashboardPage() {
         {activeTab === "tester-sets" && <AdminTesterSetsTab />}
 
         {/* TAB 5: WEBSITE SETTINGS */}
+        {/* ADMIN ACCESS, INVITATIONS & ACCOUNT SECURITY */}
+        {activeTab === "security" && <AdminSecurityTab />}
+
         {activeTab === "settings" && (
           <div className="bg-white rounded-3xl border border-brand-beige/50 shadow-sm p-6 sm:p-8 space-y-6">
             <div className="border-b border-brand-beige/40 pb-4">

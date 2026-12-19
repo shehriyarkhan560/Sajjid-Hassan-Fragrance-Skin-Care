@@ -131,15 +131,23 @@ function AdminLoginForm() {
               </div>
             </div>
 
-            <label className="flex items-center gap-2 text-xs text-brand-ivory/75 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="rounded border-brand-gold/40 bg-black text-brand-gold focus:ring-brand-gold"
-              />
-              Keep me signed in for 7 days on this device
-            </label>
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <label className="flex items-center gap-2 text-brand-ivory/75 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="rounded border-brand-gold/40 bg-black text-brand-gold focus:ring-brand-gold"
+                />
+                Keep me signed in (7 days)
+              </label>
+              <Link
+                href="/admin/forgot-password"
+                className="text-brand-gold hover:underline font-medium whitespace-nowrap"
+              >
+                Forgot password?
+              </Link>
+            </div>
 
             <button
               type="submit"

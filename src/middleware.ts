@@ -1,5 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 
+const PUBLIC_ADMIN_PATHS = new Set([
+  "/admin/login",
+  "/admin/accept-invite",
+  "/admin/verify-email",
+  "/admin/forgot-password",
+  "/admin/reset-password",
+  "/admin/confirm-email",
+]);
 const ADMIN_LOGIN_PATH = "/admin/login";
 
 function base64UrlToUint8Array(base64Url: string): Uint8Array {
@@ -34,7 +42,8 @@ async function getEdgeSigningSecret(): Promise<string | null> {
   const explicit = process.env.AUTH_SECRET?.trim();
   if (explicit && explicit.length >= 16) return explicit;
 
-  const fallbackKey = process.env.ADMIN_SECRET_KEY?.trim();
+  const fallbackKey =
+    process.env.ADMIN_INVITE_BOOTSTRAP_KEY?.trim() || process.env.ADMIN_SECRET_KEY?.trim();
   if (fallbackKey && fallbackKey.length >= 8) {
     const data = new TextEncoder().encode(`${fallbackKey}:sh-session-signing-v1`);
     const digest = await crypto.subtle.digest("SHA-256", data);
@@ -81,8 +90,8 @@ async function verifyAdminCookieEdge(token: string | undefined): Promise<boolean
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Protect all /admin routes except /admin/login
-  if (pathname.startsWith("/admin") && pathname !== ADMIN_LOGIN_PATH) {
+  // Protect all /admin routes except explicitly allowed auth/invitation pages
+  if (pathname.startsWith("/admin") && !PUBLIC_ADMIN_PATHS.has(pathname)) {
     const token = request.cookies.get("sh_auth_token")?.value;
     const isAdmin = await verifyAdminCookieEdge(token);
 

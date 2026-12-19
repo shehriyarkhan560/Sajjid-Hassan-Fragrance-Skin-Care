@@ -44,7 +44,8 @@ function getSigningSecret(): string | null {
   const explicit = process.env.AUTH_SECRET?.trim();
   if (explicit && explicit.length >= 16) return explicit;
 
-  const fallbackKey = process.env.ADMIN_SECRET_KEY?.trim();
+  const fallbackKey =
+    process.env.ADMIN_INVITE_BOOTSTRAP_KEY?.trim() || process.env.ADMIN_SECRET_KEY?.trim();
   if (fallbackKey && fallbackKey.length >= 8) {
     return crypto
       .createHash("sha256")
@@ -58,9 +59,29 @@ function getSigningSecret(): string | null {
 function getPasswordFingerprint(user: UserRecord): string {
   return crypto
     .createHash("sha256")
-    .update(`${user.passwordHash}:${user.role}`)
+    .update(`${user.passwordHash}:${user.role}:${user.email.toLowerCase()}:${user.isActive !== false}`)
     .digest("hex")
     .slice(0, 12);
+}
+
+export function getUserPasswordFingerprint(user: UserRecord): string {
+  return getPasswordFingerprint(user);
+}
+
+export function validateAdminPasswordStrength(password: string): string | null {
+  if (!password || password.length < 10) {
+    return "Administrator password must be at least 10 characters long.";
+  }
+  if (!/[A-Z]/.test(password)) {
+    return "Administrator password must include at least one uppercase letter.";
+  }
+  if (!/[a-z]/.test(password)) {
+    return "Administrator password must include at least one lowercase letter.";
+  }
+  if (!/[0-9]/.test(password)) {
+    return "Administrator password must include at least one number.";
+  }
+  return null;
 }
 
 function ensureDataDir() {
@@ -179,10 +200,16 @@ export function requireAdminFromRequest(request: NextRequest): {
     return { authorized: false, status: 403, error: "Forbidden: Administrator privileges required." };
   }
 
-  // Cross-check against persisted user record to enforce role revocation & password changes
+  // Cross-check against persisted user record to enforce role revocation, email verification & credential changes
   const currentUser = findUserById(session.userId);
   if (!currentUser || currentUser.role !== "admin") {
     return { authorized: false, status: 403, error: "Forbidden: Administrator privileges revoked or invalid." };
+  }
+  if (currentUser.isActive === false) {
+    return { authorized: false, status: 403, error: "Forbidden: Administrator account is deactivated." };
+  }
+  if (currentUser.emailVerified === false) {
+    return { authorized: false, status: 403, error: "Forbidden: Administrator email address is not verified." };
   }
   if (session.fp && session.fp !== getPasswordFingerprint(currentUser)) {
     return { authorized: false, status: 401, error: "Session invalidated after credential change. Please sign in again." };
@@ -192,37 +219,15 @@ export function requireAdminFromRequest(request: NextRequest): {
 }
 
 // ========================================================
-// USER SEED & RETRIEVAL
+// USER RETRIEVAL (NO HARDCODED ADMIN EMAIL OR PASSWORD)
 // ========================================================
 
-function getInitialUsers(): UserRecord[] {
-  // Never hardcode weak default admin passwords in source.
-  // Set ADMIN_SECRET_KEY in environment variables for initial admin bootstrap.
-  const bootstrapSecret =
-    process.env.ADMIN_SECRET_KEY?.trim() || crypto.randomBytes(24).toString("base64url");
-  const adminSaltHash = hashPassword(bootstrapSecret);
-  const defaultAdmin: UserRecord = {
-    id: "admin-sajid-hassan",
-    email: "admin@sajidhassan.pk",
-    fullName: "Sajid Hassan (Administrator)",
-    phone: "0321-2378401",
-    whatsapp: "03212378401",
-    role: "admin",
-    passwordHash: adminSaltHash.hash,
-    salt: adminSaltHash.salt,
-    createdAt: new Date().toISOString(),
-  };
-
-  return [defaultAdmin];
+export function getAllUsers(): UserRecord[] {
+  return readJsonFile<UserRecord[]>(USERS_FILE, []);
 }
 
-export function getAllUsers(): UserRecord[] {
-  let users = readJsonFile<UserRecord[]>(USERS_FILE, []);
-  if (users.length === 0) {
-    users = getInitialUsers();
-    writeJsonFile(USERS_FILE, users);
-  }
-  return users;
+export function saveAllUsers(users: UserRecord[]): void {
+  writeJsonFile(USERS_FILE, users);
 }
 
 export function sanitizeUser(user: UserRecord): UserProfile {
@@ -299,22 +304,25 @@ export async function loginCustomer(params: {
     return { success: false, error: "Invalid email address or password." };
   }
 
-  let isValid = verifyPassword(params.password, user.salt, user.passwordHash);
-
-  // Optional env-configured ADMIN_SECRET_KEY support (never hardcoded in source)
-  if (!isValid && user.role === "admin") {
-    const envAdminKey = process.env.ADMIN_SECRET_KEY?.trim();
-    if (envAdminKey && envAdminKey.length >= 8) {
-      const a = Buffer.from(params.password, "utf-8");
-      const b = Buffer.from(envAdminKey, "utf-8");
-      if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
-        isValid = true;
-      }
-    }
-  }
-
+  const isValid = verifyPassword(params.password, user.salt, user.passwordHash);
   if (!isValid) {
     return { success: false, error: "Invalid email address or password." };
+  }
+
+  // Enforce email verification and active status for Administrator accounts
+  if (user.role === "admin") {
+    if (user.emailVerified === false) {
+      return {
+        success: false,
+        error: "Please verify your email address using the verification link before signing in as Administrator.",
+      };
+    }
+    if (user.isActive === false) {
+      return {
+        success: false,
+        error: "This administrator account has been deactivated. Contact another authorized administrator.",
+      };
+    }
   }
 
   // Update last login
@@ -367,7 +375,12 @@ export async function changeUserPassword(
     return { success: false, error: "Current password is incorrect." };
   }
 
-  if (newPassword.length < 8) {
+  if (user.role === "admin") {
+    const strengthErr = validateAdminPasswordStrength(newPassword);
+    if (strengthErr) {
+      return { success: false, error: strengthErr };
+    }
+  } else if (newPassword.length < 8) {
     return { success: false, error: "New password must be at least 8 characters in length." };
   }
 
@@ -390,8 +403,8 @@ export async function createPasswordResetRequest(
   const cleanEmail = email.trim().toLowerCase();
   const user = findUserByEmail(cleanEmail);
 
-  if (!user) {
-    // Prevent email enumeration while maintaining security
+  if (!user || user.role === "admin") {
+    // Prevent email enumeration & keep admin password reset isolated to verified email-link flow
     return {
       success: true,
       message: "If an account exists with this email, recovery instructions have been prepared.",
@@ -450,11 +463,17 @@ export async function resetPasswordWithTokenOrCode(params: {
     return { success: false, error: "Invalid or expired reset code. Please request a new code." };
   }
 
-  // Change password for user
+  // Change password for customer only
   const users = getAllUsers();
   const userIdx = users.findIndex((u) => u.id === reset.userId);
   if (userIdx === -1) {
     return { success: false, error: "User account could not be found." };
+  }
+  if (users[userIdx].role === "admin") {
+    return {
+      success: false,
+      error: "Please use the Admin Password Reset page (/admin/forgot-password) for administrator accounts.",
+    };
   }
 
   const { salt, hash } = hashPassword(params.newPassword);

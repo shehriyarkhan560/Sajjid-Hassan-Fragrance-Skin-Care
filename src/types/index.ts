@@ -518,6 +518,8 @@ export interface UserProfile {
   phone?: string;
   whatsapp?: string;
   role: "customer" | "admin";
+  emailVerified?: boolean;
+  isActive?: boolean;
   addresses?: Array<{
     id: string;
     recipientName: string;

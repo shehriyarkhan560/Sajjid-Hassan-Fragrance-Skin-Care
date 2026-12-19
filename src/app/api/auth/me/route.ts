@@ -37,6 +37,9 @@ export async function GET(request: NextRequest) {
     if (!user || user.role !== session.role) {
       return unauthorizedResponse();
     }
+    if (user.role === "admin" && (user.isActive === false || user.emailVerified === false)) {
+      return unauthorizedResponse();
+    }
 
     const safeUser = sanitizeUser(user);
     const addresses = getUserSavedAddresses(user.id);

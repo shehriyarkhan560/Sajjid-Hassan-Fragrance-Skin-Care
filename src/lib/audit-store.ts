@@ -79,7 +79,7 @@ export async function recordAdminAuditLog(entry: {
 }): Promise<AdminAuditLog> {
   const log: AdminAuditLog = {
     id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    actorEmail: entry.actorEmail || "admin@sajidhassan.pk",
+    actorEmail: entry.actorEmail || "system",
     actorRole: entry.actorRole || "admin",
     action: entry.action,
     entityType: entry.entityType,

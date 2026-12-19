@@ -3,7 +3,7 @@
 import React, { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Lock, Mail, Eye, EyeOff, Shield, ArrowRight, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Lock, Mail, Eye, EyeOff, ArrowRight, AlertCircle } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { useAuth } from "@/context/AuthContext";
 
@@ -12,7 +12,7 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const returnUrl = searchParams.get("redirect") || "/account";
 
-  const { login, loginAsAdmin } = useAuth();
+  const { login } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,24 +39,13 @@ function LoginContent() {
     setLoading(false);
 
     if (res.success) {
-      if (res.user?.role === "admin" || email.toLowerCase().includes("admin")) {
-        router.push("/admin");
+      if (res.user?.role === "admin") {
+        window.location.href = "/admin";
       } else {
         router.push(returnUrl);
       }
     } else {
       setError(res.message || "Failed to sign in. Please verify your email and password.");
-    }
-  };
-
-  const handleQuickAdminLogin = async () => {
-    setLoading(true);
-    const ok = await loginAsAdmin("admin123");
-    setLoading(false);
-    if (ok) {
-      router.push("/admin");
-    } else {
-      setError("Could not sign in as administrator.");
     }
   };
 
@@ -166,18 +155,6 @@ function LoginContent() {
             <Link href="/auth/register" className="font-bold text-brand-gold hover:underline">
               Create an account
             </Link>
-          </div>
-
-          {/* Quick Admin Test Login */}
-          <div className="p-3 rounded-2xl bg-brand-gold/5 border border-brand-gold/20 text-center">
-            <p className="text-[11px] text-brand-ivory/60 mb-2">Store Administrator Access:</p>
-            <button
-              type="button"
-              onClick={handleQuickAdminLogin}
-              className="w-full bg-white/5 hover:bg-brand-gold/20 border border-brand-gold/30 text-brand-gold py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5"
-            >
-              <Shield className="w-3.5 h-3.5" /> Sign In As Store Admin
-            </button>
           </div>
         </div>
       </div>
