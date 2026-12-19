@@ -173,6 +173,9 @@ export interface Product {
   compareAtPrice?: number;
   discountPercentage?: number;
   customPerfumeType?: FragranceType;
+  perfumeClassification?: "Arabic Perfume" | "French Perfume" | "Other";
+  noteIds?: string[];              // Relational links to Admin-managed Fragrance Notes
+  seasonIds?: string[];            // Relational links to Admin-managed Seasons
   isCustomizable?: boolean;
   isSignaturePerfume?: boolean;    // For Sajid Hassan Signature Collection
   signatureLaunchDate?: string;    // e.g. "2026-12-01"
@@ -638,6 +641,14 @@ export interface HomepageCollectionConfig {
   productIds: string[];
 }
 
+export interface HomepageSectionMeta {
+  key: string;
+  heading: string;
+  description?: string;
+  isVisible: boolean;
+  displayOrder: number;
+}
+
 export interface HomepageSectionsConfig {
   brands: BrandShowcaseItem[];
   genders: GenderCollectionItem[];
@@ -646,6 +657,7 @@ export interface HomepageSectionsConfig {
   bestSellerProductIds: string[];
   hairCare?: HomepageCollectionConfig;
   skinCare?: HomepageCollectionConfig;
+  sectionMeta?: Record<string, HomepageSectionMeta>;
   updatedAt?: string;
 }
 

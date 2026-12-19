@@ -4,7 +4,7 @@ import {
   enrichHomepageSections,
   getEnrichedHomepageSections,
   getStoredHomepageSections,
-  saveHomepageSectionsConfig,
+  saveHomepageSectionsConfigAsync,
 } from "@/lib/homepage-sections-store";
 import { getServerProductsList } from "@/lib/custom-studio-store";
 import { recordAdminAuditLog } from "@/lib/audit-store";
@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
   try {
     const auth = requireAdminFromRequest(request);
     if (!auth.authorized) {
-      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+      return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }
 
     const body = await request.json();
@@ -48,9 +48,10 @@ export async function POST(request: NextRequest) {
         : current.bestSellerProductIds,
       hairCare: body.hairCare !== undefined ? body.hairCare : current.hairCare,
       skinCare: body.skinCare !== undefined ? body.skinCare : current.skinCare,
+      sectionMeta: body.sectionMeta !== undefined ? body.sectionMeta : current.sectionMeta,
     };
 
-    const saved = saveHomepageSectionsConfig(nextConfig);
+    const saved = await saveHomepageSectionsConfigAsync(nextConfig);
     const products = await getServerProductsList();
     const enriched = enrichHomepageSections(saved, products);
 

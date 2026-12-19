@@ -312,9 +312,33 @@ export const DEFAULT_HOMEPAGE_SECTIONS: HomepageSectionsConfig = {
     isEnabled: true,
     productIds: ["prod-skn-01", "prod-skn-02", "prod-skn-03", "prod-cos-01", "prod-cos-02"],
   },
+  sectionMeta: {
+    categories: { key: "categories", heading: "Shop by Category", description: "", isVisible: true, displayOrder: 1 },
+    brands: { key: "brands", heading: "Shop by Brands", description: "", isVisible: true, displayOrder: 2 },
+    genders: { key: "genders", heading: "Shop by Gender", description: "", isVisible: true, displayOrder: 3 },
+    bestSellers: { key: "bestSellers", heading: "Our Best Sellers", description: "", isVisible: true, displayOrder: 4 },
+    hairCare: { key: "hairCare", heading: "Hair Care", description: "", isVisible: true, displayOrder: 5 },
+    skinCare: { key: "skinCare", heading: "Skin Care", description: "", isVisible: true, displayOrder: 6 },
+    notes: { key: "notes", heading: "Shop by Notes", description: "", isVisible: true, displayOrder: 7 },
+    seasons: { key: "seasons", heading: "Scent by Season", description: "", isVisible: true, displayOrder: 8 },
+  },
 };
 
 function normalizeConfigObject(loaded: Partial<HomepageSectionsConfig>): HomepageSectionsConfig {
+  const defaultMeta = DEFAULT_HOMEPAGE_SECTIONS.sectionMeta!;
+  const mergedMeta: HomepageSectionsConfig["sectionMeta"] = { ...defaultMeta };
+  if (loaded.sectionMeta && typeof loaded.sectionMeta === "object") {
+    for (const [key, val] of Object.entries(loaded.sectionMeta)) {
+      if (val && typeof val === "object") {
+        mergedMeta[key] = {
+          ...(defaultMeta[key] || { key, heading: key, isVisible: true, displayOrder: 99 }),
+          ...val,
+          key,
+          isVisible: val.isVisible !== false,
+        };
+      }
+    }
+  }
   return {
     brands: Array.isArray(loaded.brands) ? loaded.brands : DEFAULT_HOMEPAGE_SECTIONS.brands,
     genders: Array.isArray(loaded.genders) ? loaded.genders : DEFAULT_HOMEPAGE_SECTIONS.genders,
@@ -333,6 +357,7 @@ function normalizeConfigObject(loaded: Partial<HomepageSectionsConfig>): Homepag
           productIds: Array.isArray(loaded.skinCare.productIds) ? loaded.skinCare.productIds : [],
         }
       : DEFAULT_HOMEPAGE_SECTIONS.skinCare,
+    sectionMeta: mergedMeta,
     updatedAt: loaded.updatedAt,
   };
 }
@@ -409,8 +434,32 @@ export async function getEnrichedHomepageSections(): Promise<HomepageSectionsCon
   return enrichHomepageSections(config, products);
 }
 
-export function saveHomepageSectionsConfig(
+export async function saveHomepageSectionsConfigAsync(
   next: HomepageSectionsConfig
+): Promise<HomepageSectionsConfig> {
+  const toSave = saveHomepageSectionsConfig(next, true);
+  if (isSupabaseServerConfigured()) {
+    const supabase = createServerClient();
+    const { error } = await supabase
+      .from("store_settings")
+      .upsert(
+        {
+          key: "homepage_sections",
+          value: toSave,
+          updated_at: toSave.updatedAt,
+        },
+        { onConflict: "key" }
+      );
+    if (error) {
+      throw new Error(`Failed to persist homepage sections in database: ${error.message}`);
+    }
+  }
+  return toSave;
+}
+
+export function saveHomepageSectionsConfig(
+  next: HomepageSectionsConfig,
+  skipSupabase = false
 ): HomepageSectionsConfig {
   const normalized: HomepageSectionsConfig = {
     brands: (next.brands || []).map((b: BrandShowcaseItem, idx) => ({
@@ -461,6 +510,7 @@ export function saveHomepageSectionsConfig(
           productIds: Array.isArray(next.skinCare.productIds) ? next.skinCare.productIds : [],
         }
       : DEFAULT_HOMEPAGE_SECTIONS.skinCare,
+    sectionMeta: next.sectionMeta || DEFAULT_HOMEPAGE_SECTIONS.sectionMeta,
     updatedAt: new Date().toISOString(),
   };
 
@@ -475,7 +525,7 @@ export function saveHomepageSectionsConfig(
 
   writeJsonFile(SECTIONS_FILE, toSave);
 
-  if (isSupabaseServerConfigured()) {
+  if (!skipSupabase && isSupabaseServerConfigured()) {
     try {
       const supabase = createServerClient();
       supabase

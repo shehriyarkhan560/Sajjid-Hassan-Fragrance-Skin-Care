@@ -888,6 +888,18 @@ export function mapSupabaseProductRow(row: any): Product {
     compareAtPrice: row.compare_at_price ? Number(row.compare_at_price) : undefined,
     discountPercentage: row.discount_percentage ? Number(row.discount_percentage) : undefined,
     customPerfumeType: row.custom_perfume_type || undefined,
+    perfumeClassification:
+      row.perfume_classification || details.perfumeClassification || row.custom_perfume_type || undefined,
+    noteIds: Array.isArray(row.note_ids)
+      ? row.note_ids
+      : Array.isArray(details.noteIds)
+      ? details.noteIds
+      : undefined,
+    seasonIds: Array.isArray(row.season_ids)
+      ? row.season_ids
+      : Array.isArray(details.seasonIds)
+      ? details.seasonIds
+      : undefined,
     isCustomizable: Boolean(row.is_customizable),
     isSignaturePerfume: Boolean(row.is_signature_perfume),
     signatureLaunchDate: row.signature_launch_date || undefined,

@@ -1,5 +1,55 @@
 [
   {
+    "id": "aud-1797678472210-00cay",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "DELETE_BANNER",
+    "entityType": "banner",
+    "entityId": "banner-qa-test",
+    "summary": "Deleted promotional banner banner-qa-test",
+    "createdAt": "2026-12-19T11:07:52.210Z"
+  },
+  {
+    "id": "aud-1797678472203-fb9gi",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "SAVE_BANNER",
+    "entityType": "banner",
+    "entityId": "banner-qa-test",
+    "summary": "Saved promotional banner \"QA Test Banner\"",
+    "createdAt": "2026-12-19T11:07:52.203Z"
+  },
+  {
+    "id": "aud-1797678472195-14k7t",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "DELETE_PRODUCT",
+    "entityType": "product",
+    "entityId": "prod-qa-royal-oud-test",
+    "summary": "Deleted product qa-royal-oud-test",
+    "createdAt": "2026-12-19T11:07:52.195Z"
+  },
+  {
+    "id": "aud-1797678472171-qetu0",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "UPDATE_PRODUCT",
+    "entityType": "product",
+    "entityId": "prod-qa-royal-oud-test",
+    "summary": "Saved product \"QA Royal Oud Test\" (Rs. 4500, stock: 5, notes: 2, seasons: 2)",
+    "createdAt": "2026-12-19T11:07:52.171Z"
+  },
+  {
+    "id": "aud-1797678472159-k9qvg",
+    "actorEmail": "admin@sajidhassan.pk",
+    "actorRole": "admin",
+    "action": "DELETE_IMAGE",
+    "entityType": "storage",
+    "entityId": "products/1797678472144_0_vw1hj_qa_test_bottle.png",
+    "summary": "Deleted local image \"/images/products/1797678472144_0_vw1hj_qa_test_bottle.png\"",
+    "createdAt": "2026-12-19T11:07:52.159Z"
+  },
+  {
     "id": "aud-1797596303825-mplkl",
     "actorEmail": "admin@sajidhassan.pk",
     "actorRole": "admin",

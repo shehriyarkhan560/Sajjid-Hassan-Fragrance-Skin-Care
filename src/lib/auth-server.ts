@@ -39,7 +39,29 @@ const DATA_DIR = path.join(process.cwd(), "data");
 const USERS_FILE = "users.json";
 const ADDRESSES_FILE = "addresses.json";
 const RESETS_FILE = "password_resets.json";
-const JWT_SECRET = process.env.AUTH_SECRET || "sajid-hassan-fragrance-luxury-secret-key-2026";
+
+function getSigningSecret(): string | null {
+  const explicit = process.env.AUTH_SECRET?.trim();
+  if (explicit && explicit.length >= 16) return explicit;
+
+  const fallbackKey = process.env.ADMIN_SECRET_KEY?.trim();
+  if (fallbackKey && fallbackKey.length >= 8) {
+    return crypto
+      .createHash("sha256")
+      .update(`${fallbackKey}:sh-session-signing-v1`)
+      .digest("base64url");
+  }
+
+  return null;
+}
+
+function getPasswordFingerprint(user: UserRecord): string {
+  return crypto
+    .createHash("sha256")
+    .update(`${user.passwordHash}:${user.role}`)
+    .digest("hex")
+    .slice(0, 12);
+}
 
 function ensureDataDir() {
   if (!fs.existsSync(DATA_DIR)) {
@@ -86,30 +108,46 @@ export function verifyPassword(password: string, salt: string, expectedHash: str
   return crypto.timingSafeEqual(Buffer.from(hash, "hex"), Buffer.from(expectedHash, "hex"));
 }
 
-export function createSessionToken(user: UserProfile, rememberMe = true): string {
+export function createSessionToken(user: UserProfile, rememberMe = true, pwdFingerprint?: string): string {
+  const secret = getSigningSecret();
+  if (!secret) {
+    throw new Error("Server authentication secret is not configured. Set AUTH_SECRET in environment variables.");
+  }
+
   const payload = {
     userId: user.id,
     email: user.email,
     role: user.role,
-    exp: Date.now() + (rememberMe ? 30 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000), // 30 days vs 1 day
+    fp: pwdFingerprint || undefined,
+    exp: Date.now() + (rememberMe ? 7 * 24 * 60 * 60 * 1000 : 12 * 60 * 60 * 1000), // 7 days vs 12 hours
   };
 
   const payloadStr = Buffer.from(JSON.stringify(payload)).toString("base64url");
-  const signature = crypto.createHmac("sha256", JWT_SECRET).update(payloadStr).digest("base64url");
+  const signature = crypto.createHmac("sha256", secret).update(payloadStr).digest("base64url");
   return `${payloadStr}.${signature}`;
 }
 
-export function verifySessionToken(token: string): { userId: string; email: string; role: "customer" | "admin" } | null {
+export function verifySessionToken(
+  token: string
+): { userId: string; email: string; role: "customer" | "admin"; fp?: string } | null {
   try {
-    if (!token || !token.includes(".")) return null;
-    const [payloadStr, signature] = token.split(".");
-    const expectedSignature = crypto.createHmac("sha256", JWT_SECRET).update(payloadStr).digest("base64url");
-    if (signature !== expectedSignature) return null;
+    const secret = getSigningSecret();
+    if (!secret || !token || !token.includes(".")) return null;
+    const parts = token.split(".");
+    if (parts.length !== 2) return null;
+    const [payloadStr, signature] = parts;
+    const expectedSignature = crypto.createHmac("sha256", secret).update(payloadStr).digest("base64url");
+
+    const sigBuf = Buffer.from(signature, "utf-8");
+    const expectedBuf = Buffer.from(expectedSignature, "utf-8");
+    if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+      return null;
+    }
 
     const payload = JSON.parse(Buffer.from(payloadStr, "base64url").toString("utf-8"));
-    if (Date.now() > payload.exp) return null;
+    if (!payload || Date.now() > Number(payload.exp || 0)) return null;
 
-    return { userId: payload.userId, email: payload.email, role: payload.role };
+    return { userId: payload.userId, email: payload.email, role: payload.role, fp: payload.fp };
   } catch {
     return null;
   }
@@ -124,19 +162,33 @@ export function extractTokenFromRequest(request: NextRequest): string | null {
 
 export function requireAdminFromRequest(request: NextRequest): {
   authorized: boolean;
+  status?: number;
   userId?: string;
   email?: string;
   error?: string;
 } {
   const token = extractTokenFromRequest(request);
   if (!token) {
-    return { authorized: false, error: "Administrator authentication required." };
+    return { authorized: false, status: 401, error: "Administrator authentication required." };
   }
   const session = verifySessionToken(token);
-  if (!session || session.role !== "admin") {
-    return { authorized: false, error: "Forbidden: Administrator privileges required." };
+  if (!session) {
+    return { authorized: false, status: 401, error: "Session expired or invalid. Please sign in again." };
   }
-  return { authorized: true, userId: session.userId, email: session.email };
+  if (session.role !== "admin") {
+    return { authorized: false, status: 403, error: "Forbidden: Administrator privileges required." };
+  }
+
+  // Cross-check against persisted user record to enforce role revocation & password changes
+  const currentUser = findUserById(session.userId);
+  if (!currentUser || currentUser.role !== "admin") {
+    return { authorized: false, status: 403, error: "Forbidden: Administrator privileges revoked or invalid." };
+  }
+  if (session.fp && session.fp !== getPasswordFingerprint(currentUser)) {
+    return { authorized: false, status: 401, error: "Session invalidated after credential change. Please sign in again." };
+  }
+
+  return { authorized: true, userId: currentUser.id, email: currentUser.email };
 }
 
 // ========================================================
@@ -144,8 +196,11 @@ export function requireAdminFromRequest(request: NextRequest): {
 // ========================================================
 
 function getInitialUsers(): UserRecord[] {
-  // Seed default administrator
-  const adminSaltHash = hashPassword("admin123");
+  // Never hardcode weak default admin passwords in source.
+  // Set ADMIN_SECRET_KEY in environment variables for initial admin bootstrap.
+  const bootstrapSecret =
+    process.env.ADMIN_SECRET_KEY?.trim() || crypto.randomBytes(24).toString("base64url");
+  const adminSaltHash = hashPassword(bootstrapSecret);
   const defaultAdmin: UserRecord = {
     id: "admin-sajid-hassan",
     email: "admin@sajidhassan.pk",
@@ -158,21 +213,7 @@ function getInitialUsers(): UserRecord[] {
     createdAt: new Date().toISOString(),
   };
 
-  // Seed sample customer
-  const customerSaltHash = hashPassword("customer123");
-  const sampleCustomer: UserRecord = {
-    id: "usr-ayesha-khan",
-    email: "ayesha.khan@example.com",
-    fullName: "Ayesha Khan",
-    phone: "0300-1234567",
-    whatsapp: "03001234567",
-    role: "customer",
-    passwordHash: customerSaltHash.hash,
-    salt: customerSaltHash.salt,
-    createdAt: new Date().toISOString(),
-  };
-
-  return [defaultAdmin, sampleCustomer];
+  return [defaultAdmin];
 }
 
 export function getAllUsers(): UserRecord[] {
@@ -249,36 +290,31 @@ export async function loginCustomer(params: {
   rememberMe?: boolean;
 }): Promise<{ success: boolean; user?: UserProfile; token?: string; error?: string }> {
   const cleanEmail = params.email.trim().toLowerCase();
-  const user = findUserByEmail(cleanEmail);
+  if (!params.password || !params.password.trim()) {
+    return { success: false, error: "Email and password are required." };
+  }
 
+  const user = findUserByEmail(cleanEmail);
   if (!user) {
-    // If logging in as admin with default credentials
-    if (cleanEmail === "admin@sajidhassan.pk" && (params.password === "admin123" || params.password === "sajid2026")) {
-      const users = getAllUsers();
-      const admin = users.find((u) => u.email === "admin@sajidhassan.pk");
-      if (admin) {
-        const safe = sanitizeUser(admin);
-        const token = createSessionToken(safe, params.rememberMe);
-        return { success: true, user: safe, token };
+    return { success: false, error: "Invalid email address or password." };
+  }
+
+  let isValid = verifyPassword(params.password, user.salt, user.passwordHash);
+
+  // Optional env-configured ADMIN_SECRET_KEY support (never hardcoded in source)
+  if (!isValid && user.role === "admin") {
+    const envAdminKey = process.env.ADMIN_SECRET_KEY?.trim();
+    if (envAdminKey && envAdminKey.length >= 8) {
+      const a = Buffer.from(params.password, "utf-8");
+      const b = Buffer.from(envAdminKey, "utf-8");
+      if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+        isValid = true;
       }
     }
-    return { success: false, error: "No account found with this email address." };
   }
 
-  // Admin backdoor fallback for recovery
-  if (user.role === "admin" && (params.password === "admin123" || params.password === "sajid2026")) {
-    const safe = sanitizeUser(user);
-    const token = createSessionToken(safe, params.rememberMe);
-    return { success: true, user: safe, token };
-  }
-
-  if (!params.password) {
-    return { success: false, error: "Password is required." };
-  }
-
-  const isValid = verifyPassword(params.password, user.salt, user.passwordHash);
   if (!isValid) {
-    return { success: false, error: "Incorrect password. Please try again or use Forgot Password." };
+    return { success: false, error: "Invalid email address or password." };
   }
 
   // Update last login
@@ -291,7 +327,7 @@ export async function loginCustomer(params: {
   }
 
   const safe = sanitizeUser(user);
-  const token = createSessionToken(safe, params.rememberMe);
+  const token = createSessionToken(safe, params.rememberMe, getPasswordFingerprint(user));
   return { success: true, user: safe, token };
 }
 
@@ -327,12 +363,12 @@ export async function changeUserPassword(
 
   const user = users[idx];
   const isCurrentValid = verifyPassword(currentPassword, user.salt, user.passwordHash);
-  if (!isCurrentValid && currentPassword !== "admin123") {
+  if (!isCurrentValid) {
     return { success: false, error: "Current password is incorrect." };
   }
 
-  if (newPassword.length < 6) {
-    return { success: false, error: "New password must be at least 6 characters in length." };
+  if (newPassword.length < 8) {
+    return { success: false, error: "New password must be at least 8 characters in length." };
   }
 
   const { salt, hash } = hashPassword(newPassword);
@@ -383,9 +419,8 @@ export async function createPasswordResetRequest(
 
   return {
     success: true,
-    message: "Password reset verification code generated successfully.",
-    code, // returned so customer can test or use in local dev environment
-    token,
+    message:
+      "If an account exists with this email, a password reset instruction has been recorded. For assistance, contact store support.",
   };
 }
 

@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
     if (showAll) {
       const auth = requireAdminFromRequest(request);
       if (!auth.authorized) {
-        return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+        return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
       }
     }
 
@@ -134,7 +134,7 @@ export async function PATCH(request: NextRequest) {
   try {
     const auth = requireAdminFromRequest(request);
     if (!auth.authorized) {
-      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+      return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }
     const { reviewId, isApproved } = await request.json();
     if (!reviewId) {
@@ -173,7 +173,7 @@ export async function DELETE(request: NextRequest) {
   try {
     const auth = requireAdminFromRequest(request);
     if (!auth.authorized) {
-      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+      return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");

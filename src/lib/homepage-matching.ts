@@ -55,10 +55,12 @@ export function getGenderMatchedProducts(
 }
 
 export function getNoteMatchedProducts(
-  note: Pick<FragranceNoteItem, "name" | "slug" | "keywords" | "productIds">,
+  note: Pick<FragranceNoteItem, "name" | "slug" | "keywords" | "productIds"> & { id?: string },
   products: Product[]
 ): Product[] {
   const explicitIds = new Set(note.productIds || []);
+  const noteIdLower = (note.id || "").toLowerCase().trim();
+  const noteSlugLower = (note.slug || slugifyValue(note.name)).toLowerCase().trim();
   const terms = (
     note.keywords && note.keywords.length > 0 ? note.keywords : [note.name]
   )
@@ -69,6 +71,20 @@ export function getNoteMatchedProducts(
     if (p.isActive === false) return false;
     if (explicitIds.has(p.id)) return true;
 
+    // 1. Explicit relational assignment via product.noteIds
+    if (Array.isArray(p.noteIds) && p.noteIds.length > 0) {
+      const assigned = p.noteIds.some((nid) => {
+        const clean = nid.toLowerCase().trim();
+        return (
+          (noteIdLower && clean === noteIdLower) ||
+          clean === noteSlugLower ||
+          clean === `note-${noteSlugLower}`
+        );
+      });
+      if (assigned) return true;
+    }
+
+    // 2. Fallback keyword match against structured fragranceNotes text
     const haystackParts = [
       ...(p.fragranceNotes?.topNotes || []),
       ...(p.fragranceNotes?.heartNotes || []),
@@ -76,19 +92,18 @@ export function getNoteMatchedProducts(
       ...(p.fragranceNotes?.mainAccords || []),
       p.fragranceNotes?.fragranceCharacter || "",
       p.details?.fragranceFamily || "",
-      p.shortDescription || "",
-      p.name || "",
     ];
     const haystack = haystackParts.join(" ").toLowerCase();
-    return terms.some((term) => haystack.includes(term));
+    return Boolean(haystack.trim()) && terms.some((term) => haystack.includes(term));
   });
 }
 
 export function getSeasonMatchedProducts(
-  season: Pick<SeasonCollectionItem, "name" | "slug" | "productIds">,
+  season: Pick<SeasonCollectionItem, "name" | "slug" | "productIds"> & { id?: string },
   products: Product[]
 ): Product[] {
   const explicitIds = new Set(season.productIds || []);
+  const seasonIdLower = (season.id || "").toLowerCase().trim();
   const nameLower = season.name.toLowerCase().trim();
   const slugLower = (season.slug || slugifyValue(season.name)).toLowerCase();
 
@@ -96,6 +111,21 @@ export function getSeasonMatchedProducts(
     if (p.isActive === false) return false;
     if (explicitIds.has(p.id)) return true;
 
+    // 1. Explicit relational assignment via product.seasonIds
+    if (Array.isArray(p.seasonIds) && p.seasonIds.length > 0) {
+      const assigned = p.seasonIds.some((sid) => {
+        const clean = sid.toLowerCase().trim();
+        return (
+          (seasonIdLower && clean === seasonIdLower) ||
+          clean === slugLower ||
+          clean === nameLower ||
+          clean === `season-${slugLower}`
+        );
+      });
+      if (assigned) return true;
+    }
+
+    // 2. Fallback match against fragranceNotes.season string
     const prodSeason = (p.fragranceNotes?.season || "").toLowerCase();
     if (!prodSeason) return false;
     return prodSeason.includes(nameLower) || prodSeason.includes(slugLower);

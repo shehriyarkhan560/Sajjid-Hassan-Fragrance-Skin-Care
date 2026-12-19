@@ -25,6 +25,8 @@ function ProductsContent() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [sectionsConfig, setSectionsConfig] = useState<HomepageSectionsConfig | null>(null);
+  const [isLoadingProducts, setIsLoadingProducts] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
   const [selectedBrand, setSelectedBrand] = useState<string>(initialBrand);
@@ -48,27 +50,36 @@ function ProductsContent() {
   useEffect(() => {
     setProducts(getAllProducts().filter((p) => p.isActive !== false));
     setCategories(getAllCategories());
-    syncProductsFromServer(true).then((list) =>
-      setProducts(list.filter((p) => p.isActive !== false))
-    );
+    setIsLoadingProducts(true);
+    setLoadError(null);
 
-    fetch("/api/categories", { cache: "no-store" })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && Array.isArray(data.categories)) {
-          setCategories(data.categories);
-        }
+    Promise.all([
+      syncProductsFromServer(true).then((list) =>
+        setProducts(list.filter((p) => p.isActive !== false))
+      ),
+      fetch("/api/categories")
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success && Array.isArray(data.categories)) {
+            setCategories(data.categories);
+          }
+        })
+        .catch(() => {}),
+      fetch("/api/homepage-sections")
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success && data.config) {
+            setSectionsConfig(data.config);
+          }
+        })
+        .catch(() => {}),
+    ])
+      .catch((err) => {
+        setLoadError(err?.message || "Could not refresh latest catalog items.");
       })
-      .catch(() => {});
-
-    fetch("/api/homepage-sections", { cache: "no-store" })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.config) {
-          setSectionsConfig(data.config);
-        }
-      })
-      .catch(() => {});
+      .finally(() => {
+        setIsLoadingProducts(false);
+      });
 
     const handleUpdate = () => {
       setProducts(getAllProducts().filter((p) => p.isActive !== false));
@@ -490,25 +501,53 @@ function ProductsContent() {
             </div>
           </div>
 
-          {filteredProducts.length > 0 ? (
+          {loadError && (
+            <div role="alert" className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-4 text-xs font-medium">
+              {loadError}
+            </div>
+          )}
+
+          {isLoadingProducts && filteredProducts.length === 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <div
+                  key={i}
+                  className="bg-white rounded-2xl border border-brand-beige/40 overflow-hidden animate-pulse"
+                >
+                  <div className="aspect-square bg-brand-ivory-light" />
+                  <div className="p-4 space-y-2">
+                    <div className="h-3 w-1/3 bg-brand-beige/50 rounded" />
+                    <div className="h-4 w-3/4 bg-brand-beige/60 rounded" />
+                    <div className="h-3 w-1/2 bg-brand-beige/40 rounded" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : filteredProducts.length > 0 ? (
             <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
               {filteredProducts.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}
             </div>
           ) : (
-            <div className="bg-white rounded-2xl p-12 text-center border border-brand-beige/50">
+            <div className="bg-white rounded-2xl p-10 sm:p-12 text-center border border-brand-beige/50">
               <p className="font-serif font-bold text-lg text-brand-black">
-                No products found
+                {selectedNote
+                  ? `No perfumes assigned to "${selectedNote.replace(/-/g, " ")}" note yet`
+                  : selectedSeason
+                  ? `No perfumes assigned to "${selectedSeason}" season yet`
+                  : "No products found"}
               </p>
-              <p className="text-xs text-brand-espresso/60 mt-1 mb-4">
-                No items match the selected filter combination. Try resetting your filters.
+              <p className="text-xs text-brand-espresso/65 mt-1.5 mb-5 max-w-md mx-auto">
+                {selectedNote || selectedSeason
+                  ? "Fragrances linked to this selection in the Admin Panel will appear here automatically. Explore our full collection in the meantime."
+                  : "No items match the selected filter combination. Try resetting your filters."}
               </p>
               <button
                 onClick={clearAllFilters}
-                className="bg-brand-black text-brand-gold font-bold text-xs uppercase px-5 py-2.5 rounded-lg"
+                className="bg-brand-black text-brand-gold hover:bg-brand-gold hover:text-brand-black transition-colors font-bold text-xs uppercase px-5 py-2.5 rounded-lg"
               >
-                Reset Filters
+                View All Products
               </button>
             </div>
           )}

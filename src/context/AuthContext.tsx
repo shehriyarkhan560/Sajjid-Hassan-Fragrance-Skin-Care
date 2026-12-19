@@ -41,49 +41,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [addresses, setAddresses] = useState<SavedAddressItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Background verification with /api/auth/me
+  // Server-authoritative verification with /api/auth/me (never trust stale localStorage for role/admin)
   const refreshUser = useCallback(async () => {
     try {
       const storedToken = localStorage.getItem(AUTH_TOKEN_KEY);
       const headers: HeadersInit = storedToken ? { Authorization: `Bearer ${storedToken}` } : {};
 
-      const res = await fetch("/api/auth/me", { headers });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.success && data.user) {
-          setUser(data.user);
-          localStorage.setItem(AUTH_USER_KEY, JSON.stringify(data.user));
-          if (data.user.addresses) {
-            setAddresses(data.user.addresses);
-          }
+      const res = await fetch("/api/auth/me", {
+        headers,
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const data = await res.json().catch(() => null);
+
+      if (res.ok && data?.success && data?.authenticated && data?.user) {
+        setUser(data.user);
+        localStorage.setItem(AUTH_USER_KEY, JSON.stringify(data.user));
+        if (data.user.addresses) {
+          setAddresses(data.user.addresses);
         }
-      } else if (res.status === 401 && !storedToken) {
-        // If unauthenticated and no valid token stored, keep null
-        // Don't clear if user logged in as offline admin
+      } else {
+        // Clear stale client state whenever server rejects or reports unauthenticated
+        setUser(null);
+        setToken(null);
+        setAddresses([]);
+        localStorage.removeItem(AUTH_USER_KEY);
+        localStorage.removeItem(AUTH_TOKEN_KEY);
       }
     } catch (e) {
       console.warn("Could not refresh auth session:", e);
+    } finally {
+      setIsLoading(false);
     }
   }, []);
 
-  // Initial load from localStorage for zero flash, then verify with server
+  // Always verify session with server before treating user as authenticated or admin
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(AUTH_USER_KEY);
-      const storedTok = localStorage.getItem(AUTH_TOKEN_KEY);
-      if (storedTok) setToken(storedTok);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        setUser(parsed);
-        if (parsed.addresses) setAddresses(parsed.addresses);
-      }
-    } catch (e) {
-      console.error("Auth read error:", e);
-    } finally {
-      setIsLoading(false);
-      // Verify with backend
-      refreshUser();
-    }
+    refreshUser();
   }, [refreshUser]);
 
   const login = async (email: string, password = "", rememberMe = true) => {

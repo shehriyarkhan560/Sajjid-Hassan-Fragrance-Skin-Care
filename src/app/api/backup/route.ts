@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
   try {
     const auth = requireAdminFromRequest(request);
     if (!auth.authorized) {
-      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+      return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }
 
     const [
@@ -115,7 +115,7 @@ export async function POST(request: NextRequest) {
   try {
     const auth = requireAdminFromRequest(request);
     if (!auth.authorized) {
-      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+      return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }
 
     const body = await request.json();

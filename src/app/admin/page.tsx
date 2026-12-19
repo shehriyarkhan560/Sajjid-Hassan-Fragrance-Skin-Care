@@ -77,7 +77,9 @@ import { useAuth } from "@/context/AuthContext";
 import {
   getAllProducts,
   saveProduct,
+  saveProductToServer,
   deleteProduct,
+  deleteProductFromServer,
   resetProductsToDefault,
   getAllOrders,
   updateOrderStatus,
@@ -86,7 +88,9 @@ import {
   saveStoreSettings,
   getAllBanners,
   saveBanner,
+  saveBannerToServer,
   deleteBanner,
+  deleteBannerFromServer,
   reorderBanners,
 } from "@/lib/store";
 import {
@@ -98,6 +102,8 @@ import {
   StoreSettings,
   FragranceType,
   PromotionalBanner,
+  FragranceNoteItem,
+  SeasonCollectionItem,
 } from "@/types";
 import { INITIAL_HIERARCHICAL_CATEGORIES } from "@/lib/data/hierarchical-categories";
 import { formatPrice } from "@/lib/utils";
@@ -153,10 +159,8 @@ const SAMPLE_IMAGE_PRESETS = [
 ];
 
 export default function AdminDashboardPage() {
-  const { user, isAdmin, loginAsAdmin, logout } = useAuth();
+  const { user, isAdmin, isLoading: isAuthLoading, logout } = useAuth();
 
-  const [passcode, setPasscode] = useState("");
-  const [passcodeError, setPasscodeError] = useState("");
   const [activeTab, setActiveTab] = useState<
     | "overview"
     | "products"
@@ -268,9 +272,22 @@ export default function AdminDashboardPage() {
   const [prodIsSignature, setProdIsSignature] = useState(false);
   const [prodSignatureLaunchDate, setProdSignatureLaunchDate] = useState("");
 
-  // Settings Feedback
+  // Structured Product-to-Notes & Product-to-Seasons Relationship State (Part 7)
+  const [availableNotes, setAvailableNotes] = useState<FragranceNoteItem[]>([]);
+  const [availableSeasons, setAvailableSeasons] = useState<SeasonCollectionItem[]>([]);
+  const [prodNoteIds, setProdNoteIds] = useState<string[]>([]);
+  const [prodSeasonIds, setProdSeasonIds] = useState<string[]>([]);
+  const [prodClassification, setProdClassification] = useState<
+    "Arabic Perfume" | "French Perfume" | "Other" | ""
+  >("");
+  const [isSavingProduct, setIsSavingProduct] = useState(false);
+  const [isSavingBanner, setIsSavingBanner] = useState(false);
+
+  // Settings & Global Feedback
   const [settingsSaved, setSettingsSaved] = useState(false);
   const [actionSuccessNotice, setActionSuccessNotice] = useState<string | null>(null);
+  const [actionErrorNotice, setActionErrorNotice] = useState<string | null>(null);
+  const [uploadErrorMessage, setUploadErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (isAdmin) {
@@ -345,11 +362,27 @@ export default function AdminDashboardPage() {
         }
       })
       .catch(() => {});
+
+    fetch("/api/homepage-sections", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.config) {
+          setAvailableNotes(Array.isArray(data.config.notes) ? data.config.notes : []);
+          setAvailableSeasons(Array.isArray(data.config.seasons) ? data.config.seasons : []);
+        }
+      })
+      .catch(() => {});
   };
 
   const showSuccessNotice = (msg: string) => {
+    setActionErrorNotice(null);
     setActionSuccessNotice(msg);
-    setTimeout(() => setActionSuccessNotice(null), 3500);
+    setTimeout(() => setActionSuccessNotice(null), 4000);
+  };
+
+  const showErrorNotice = (msg: string) => {
+    setActionErrorNotice(msg);
+    setTimeout(() => setActionErrorNotice(null), 7000);
   };
 
   // ========================================================
@@ -401,12 +434,16 @@ export default function AdminDashboardPage() {
       formData.append("file", file);
       formData.append("folder", "banners");
       const res = await adminFetch("/api/upload", { method: "POST", body: formData });
-      const data = await res.json();
-      if (data.success && data.url) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success && data.url) {
         setBannerDesktopImg(data.url);
-        showSuccessNotice("Desktop promotional poster uploaded successfully!");
+        showSuccessNotice(
+          `Desktop promotional poster uploaded to ${data.storage === "supabase" ? "Supabase Cloud Storage" : "server storage"}!`
+        );
       } else {
-        setBannerUploadError(data.error || "Failed to upload poster image");
+        const msg = data.error || `Failed to upload poster image (HTTP ${res.status})`;
+        setBannerUploadError(msg);
+        showErrorNotice(msg);
       }
     } catch (err: any) {
       setBannerUploadError(err.message || "Upload network error");
@@ -425,12 +462,16 @@ export default function AdminDashboardPage() {
       formData.append("file", file);
       formData.append("folder", "banners");
       const res = await adminFetch("/api/upload", { method: "POST", body: formData });
-      const data = await res.json();
-      if (data.success && data.url) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success && data.url) {
         setBannerMobileImg(data.url);
-        showSuccessNotice("Mobile-specific poster uploaded successfully!");
+        showSuccessNotice(
+          `Mobile-specific poster uploaded to ${data.storage === "supabase" ? "Supabase Cloud Storage" : "server storage"}!`
+        );
       } else {
-        setBannerUploadError(data.error || "Failed to upload mobile poster");
+        const msg = data.error || `Failed to upload mobile poster (HTTP ${res.status})`;
+        setBannerUploadError(msg);
+        showErrorNotice(msg);
       }
     } catch (err: any) {
       setBannerUploadError(err.message || "Upload network error");
@@ -439,7 +480,7 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleSaveBanner = (e: React.FormEvent) => {
+  const handleSaveBanner = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!bannerTitle.trim() || !bannerDesktopImg) {
       setBannerUploadError("Campaign title and desktop poster image are required.");
@@ -463,25 +504,41 @@ export default function AdminDashboardPage() {
       createdAt: editingBanner?.createdAt || new Date().toISOString(),
     };
 
-    saveBanner(bannerObj);
-    setBanners(getAllBanners());
-    setIsBannerModalOpen(false);
-    showSuccessNotice(editingBanner ? "Promotional banner updated!" : "New promotional banner published to Homepage!");
-  };
-
-  const handleDeleteBanner = (id: string, title: string) => {
-    if (confirm(`Are you sure you want to delete the promotional banner "${title}"?`)) {
-      deleteBanner(id);
+    setIsSavingBanner(true);
+    setBannerUploadError("");
+    try {
+      await saveBannerToServer(bannerObj);
       setBanners(getAllBanners());
-      showSuccessNotice("Promotional banner deleted.");
+      setIsBannerModalOpen(false);
+      showSuccessNotice(editingBanner ? "Promotional banner updated and saved to server!" : "New promotional banner published to Homepage!");
+    } catch (err: any) {
+      setBannerUploadError(err?.message || "Failed to save banner to server.");
+      showErrorNotice(err?.message || "Failed to save banner.");
+    } finally {
+      setIsSavingBanner(false);
     }
   };
 
-  const handleToggleBannerActive = (b: PromotionalBanner) => {
+  const handleDeleteBanner = async (id: string, title: string) => {
+    if (!confirm(`Are you sure you want to delete the promotional banner "${title}"?`)) return;
+    try {
+      await deleteBannerFromServer(id);
+      setBanners(getAllBanners());
+      showSuccessNotice("Promotional banner deleted from server.");
+    } catch (err: any) {
+      showErrorNotice(err?.message || "Failed to delete banner.");
+    }
+  };
+
+  const handleToggleBannerActive = async (b: PromotionalBanner) => {
     const updated = { ...b, isActive: !b.isActive };
-    saveBanner(updated);
-    setBanners(getAllBanners());
-    showSuccessNotice(`Banner "${b.title}" set to ${updated.isActive ? "ACTIVE (Live on Homepage)" : "INACTIVE (Hidden)"}.`);
+    try {
+      await saveBannerToServer(updated);
+      setBanners(getAllBanners());
+      showSuccessNotice(`Banner "${b.title}" set to ${updated.isActive ? "ACTIVE (Live on Homepage)" : "INACTIVE (Hidden)"}.`);
+    } catch (err: any) {
+      showErrorNotice(err?.message || "Failed to update banner visibility.");
+    }
   };
 
   const handleReorderBanner = (id: string, direction: "up" | "down") => {
@@ -524,16 +581,18 @@ export default function AdminDashboardPage() {
   // ========================================================
   // MULTI-IMAGE UPLOAD & EDITING HANDLERS
   // ========================================================
-  // 1. Upload multiple images at once from device
+  // 1. Upload multiple images at once to persistent server/cloud storage (no silent base64 fallback!)
   const handleMultipleFilesSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
     setIsUploadingImages(true);
-    setUploadStatusMessage(`Uploading ${files.length} image(s)...`);
+    setUploadErrorMessage(null);
+    setUploadStatusMessage(`Uploading ${files.length} image(s) to persistent storage...`);
 
     try {
       const formData = new FormData();
+      formData.append("folder", "products");
       for (let i = 0; i < files.length; i++) {
         formData.append("files", files[i]);
       }
@@ -543,44 +602,28 @@ export default function AdminDashboardPage() {
         body: formData,
       });
 
-      const data = await res.json();
-      if (data.success && Array.isArray(data.urls) && data.urls.length > 0) {
-        setProdImages((prev) => [...prev, ...data.urls]);
-        setUploadStatusMessage(`Successfully uploaded ${data.urls.length} image(s)!`);
-      } else {
-        // Fallback: Read client-side as base64 Data URLs
-        const newUrls: string[] = [];
-        for (let i = 0; i < files.length; i++) {
-          const reader = new FileReader();
-          await new Promise<void>((resolve) => {
-            reader.onload = () => {
-              if (reader.result) newUrls.push(reader.result as string);
-              resolve();
-            };
-            reader.readAsDataURL(files[i]);
-          });
-        }
-        setProdImages((prev) => [...prev, ...newUrls]);
-        setUploadStatusMessage(`Added ${newUrls.length} image(s) via offline preview.`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success || !Array.isArray(data.urls) || data.urls.length === 0) {
+        const msg = data.error || `Upload failed (HTTP ${res.status}). Check Supabase Storage configuration.`;
+        setUploadErrorMessage(msg);
+        setUploadStatusMessage("");
+        showErrorNotice(msg);
+        return;
       }
+
+      setProdImages((prev) => [...prev, ...data.urls]);
+      const storageLabel = data.storage === "supabase" ? "Supabase Cloud Storage" : "local server storage";
+      setUploadStatusMessage(`Uploaded ${data.urls.length} image(s) to ${storageLabel}!`);
+      showSuccessNotice(`Uploaded ${data.urls.length} product image(s) successfully.`);
     } catch (err: any) {
-      console.warn("Upload network error, fallback to FileReader:", err);
-      const newUrls: string[] = [];
-      for (let i = 0; i < files.length; i++) {
-        const reader = new FileReader();
-        await new Promise<void>((resolve) => {
-          reader.onload = () => {
-            if (reader.result) newUrls.push(reader.result as string);
-            resolve();
-          };
-          reader.readAsDataURL(files[i]);
-        });
-      }
-      setProdImages((prev) => [...prev, ...newUrls]);
+      const msg = err?.message || "Network error during image upload.";
+      setUploadErrorMessage(msg);
+      setUploadStatusMessage("");
+      showErrorNotice(msg);
     } finally {
       setIsUploadingImages(false);
       if (e.target) e.target.value = "";
-      setTimeout(() => setUploadStatusMessage(""), 4000);
+      setTimeout(() => setUploadStatusMessage(""), 5000);
     }
   };
 
@@ -596,11 +639,14 @@ export default function AdminDashboardPage() {
     const file = e.target.files?.[0];
     if (!file || replacingIndex === null) return;
 
+    const idxToReplace = replacingIndex;
     setIsUploadingImages(true);
-    setUploadStatusMessage(`Replacing image #${replacingIndex + 1}...`);
+    setUploadErrorMessage(null);
+    setUploadStatusMessage(`Replacing image #${idxToReplace + 1}...`);
 
     try {
       const formData = new FormData();
+      formData.append("folder", "products");
       formData.append("file", file);
 
       const res = await adminFetch("/api/upload", {
@@ -608,32 +654,53 @@ export default function AdminDashboardPage() {
         body: formData,
       });
 
-      const data = await res.json();
-      const newUrl = data.success && data.url ? data.url : await new Promise<string>((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.readAsDataURL(file);
-      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success || !data.url) {
+        const msg = data.error || `Failed to replace image (HTTP ${res.status}).`;
+        setUploadErrorMessage(msg);
+        setUploadStatusMessage("");
+        showErrorNotice(msg);
+        return;
+      }
 
       setProdImages((prev) => {
         const copy = [...prev];
-        copy[replacingIndex] = newUrl;
+        copy[idxToReplace] = data.url;
         return copy;
       });
-      setUploadStatusMessage(`Image #${replacingIndex + 1} replaced successfully!`);
-    } catch (err) {
-      console.error("Replace image error:", err);
+      setUploadStatusMessage(`Image #${idxToReplace + 1} replaced successfully!`);
+      showSuccessNotice(`Image #${idxToReplace + 1} replaced in persistent storage.`);
+    } catch (err: any) {
+      const msg = err?.message || "Failed to replace image.";
+      setUploadErrorMessage(msg);
+      showErrorNotice(msg);
     } finally {
       setIsUploadingImages(false);
       setReplacingIndex(null);
       if (e.target) e.target.value = "";
-      setTimeout(() => setUploadStatusMessage(""), 4000);
+      setTimeout(() => setUploadStatusMessage(""), 5000);
     }
   };
 
-  // 3. Delete an unwanted image from the list
-  const handleDeleteImage = (index: number) => {
+  // 3. Delete an unwanted image from the list (and remove uploaded asset from storage if safe)
+  const handleDeleteImage = async (index: number) => {
+    const targetUrl = prodImages[index];
     setProdImages((prev) => prev.filter((_, i) => i !== index));
+
+    // Only attempt server deletion for Supabase uploaded URLs or timestamped local uploads
+    const isUploadedAsset =
+      Boolean(targetUrl) &&
+      (targetUrl.includes("/storage/v1/object/") || /\/images\/products\/\d+_/.test(targetUrl));
+    if (isUploadedAsset) {
+      try {
+        await adminFetch("/api/upload", {
+          method: "DELETE",
+          body: JSON.stringify({ url: targetUrl }),
+        });
+      } catch {
+        // Non-blocking: reference already removed from product draft
+      }
+    }
   };
 
   // 4. Set an image as the Main / Primary cover image (index 0)
@@ -683,78 +750,24 @@ export default function AdminDashboardPage() {
   };
 
   // ========================================================
-  // GATE CHECK FOR ADMIN ACCESS
+  // SERVER-VERIFIED GATE CHECK (Defense-in-depth alongside src/middleware.ts)
   // ========================================================
-  if (!isAdmin) {
-    const handleAdminPasscode = async (e: React.FormEvent) => {
-      e.preventDefault();
-      const success = await loginAsAdmin(passcode);
-      if (success) {
-        setPasscodeError("");
-        refreshData();
-      } else {
-        setPasscodeError("Invalid administrator passcode. (Default: admin123 or sajid2026)");
-      }
-    };
+  useEffect(() => {
+    if (!isAuthLoading && !isAdmin && typeof window !== "undefined") {
+      window.location.replace("/admin/login");
+    }
+  }, [isAuthLoading, isAdmin]);
 
+  if (isAuthLoading || !isAdmin) {
     return (
-      <div className="min-h-screen bg-brand-black flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 text-brand-ivory">
-        <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-          <BrandLogo variant="light" size="lg" className="justify-center mb-6" />
-          <h2 className="font-serif text-2xl font-bold tracking-tight text-white">
-            ADMINISTRATOR PORTAL
-          </h2>
-          <p className="mt-2 text-xs text-brand-gold-light">
-            Please enter your management passcode to manage products, categories, pictures, and pricing.
-          </p>
-        </div>
-
-        <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-          <div className="bg-[#141418] py-8 px-6 sm:px-10 rounded-3xl border border-brand-gold/40 shadow-2xl space-y-6">
-            {passcodeError && (
-              <div className="p-3 rounded-xl bg-rose-950/80 border border-rose-500/50 text-rose-300 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                <span>{passcodeError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleAdminPasscode} className="space-y-4">
-              <div>
-                <label className="text-xs font-bold uppercase tracking-wider text-brand-gold block mb-1">
-                  Master Passcode
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={passcode}
-                  onChange={(e) => setPasscode(e.target.value)}
-                  placeholder="Enter admin passcode"
-                  className="w-full bg-black/60 border border-brand-gold/40 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-brand-gold"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full bg-brand-gold hover:bg-brand-gold-light text-brand-black py-3.5 rounded-xl font-serif font-bold text-xs uppercase tracking-wider transition-all shadow-gold"
-              >
-                UNLOCK ADMIN PANEL
-              </button>
-            </form>
-
-            <div className="pt-2 text-center">
-              <button
-                type="button"
-                onClick={async () => {
-                  const ok = await loginAsAdmin("admin123");
-                  if (ok) refreshData();
-                }}
-                className="text-[11px] text-brand-gold hover:underline"
-              >
-                Click for Quick One-Click Admin Access (Demo Mode)
-              </button>
-            </div>
-          </div>
-        </div>
+      <div className="min-h-screen bg-brand-black flex flex-col items-center justify-center p-8 text-brand-ivory gap-3">
+        <Shield className="w-8 h-8 text-brand-gold animate-pulse" />
+        <p className="text-xs uppercase tracking-widest text-brand-gold font-bold">
+          {isAuthLoading ? "Verifying Administrator Session..." : "Redirecting to Admin Sign In..."}
+        </p>
+        <Link href="/admin/login" className="text-xs text-brand-ivory/70 underline hover:text-brand-gold mt-2">
+          Go to Administrator Login
+        </Link>
       </div>
     );
   }
@@ -897,6 +910,10 @@ export default function AdminDashboardPage() {
     setProdOccasion("");
     setProdIsSignature(false);
     setProdSignatureLaunchDate("");
+    setProdClassification(isArabic ? "Arabic Perfume" : isFrench ? "French Perfume" : "");
+    setProdNoteIds([]);
+    setProdSeasonIds([]);
+    setUploadErrorMessage(null);
     setIsProductModalOpen(true);
   };
 
@@ -964,13 +981,20 @@ export default function AdminDashboardPage() {
     setProdOccasion(p.fragranceNotes?.occasion || "");
     setProdIsSignature(Boolean(p.isSignaturePerfume));
     setProdSignatureLaunchDate(p.signatureLaunchDate || "");
+    setProdClassification(
+      p.perfumeClassification ||
+        (isArabic ? "Arabic Perfume" : isFrench ? "French Perfume" : "")
+    );
+    setProdNoteIds(Array.isArray(p.noteIds) ? [...p.noteIds] : []);
+    setProdSeasonIds(Array.isArray(p.seasonIds) ? [...p.seasonIds] : []);
+    setUploadErrorMessage(null);
     setIsProductModalOpen(true);
   };
 
-  const handleSaveProduct = (e: React.FormEvent) => {
+  const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!prodName.trim()) {
-      alert("Please provide a product name.");
+      showErrorNotice("Please provide a product name.");
       return;
     }
 
@@ -987,8 +1011,19 @@ export default function AdminDashboardPage() {
       prodSubcategorySlug ||
       (prodSubcategory ? prodSubcategory.toLowerCase().replace(/[^a-z0-9]+/g, "-") : categorySlug);
 
+    const effectiveClassification =
+      prodClassification === "Arabic Perfume" ||
+      prodClassification === "French Perfume" ||
+      prodClassification === "Other"
+        ? prodClassification
+        : prodCustomType !== "None"
+        ? prodCustomType
+        : undefined;
+
     const customType =
-      prodCustomType !== "None"
+      effectiveClassification === "Arabic Perfume" || effectiveClassification === "French Perfume"
+        ? effectiveClassification
+        : prodCustomType !== "None"
         ? prodCustomType
         : prodCategory === "French Perfumes"
         ? "French Perfume"
@@ -999,21 +1034,34 @@ export default function AdminDashboardPage() {
     // Ensure at least one image is saved
     const finalImages = prodImages.length > 0 ? prodImages : ["/images/products/imported-perfume.jpg"];
 
-    // Build fragranceNotes object from comma-separated inputs
+    // Build fragranceNotes object from comma-separated inputs + synced selected season names
     const parseNotes = (val: string): string[] | undefined => {
       const arr = val.split(",").map((s) => s.trim()).filter(Boolean);
       return arr.length > 0 ? arr : undefined;
     };
+    const selectedSeasonNames = availableSeasons
+      .filter((s) => prodSeasonIds.includes(s.id))
+      .map((s) => s.name);
+    const mergedSeasonStr =
+      prodSeason.trim() ||
+      (selectedSeasonNames.length > 0 ? selectedSeasonNames.join(" / ") : "");
+
+    const selectedNoteNames = availableNotes
+      .filter((n) => prodNoteIds.includes(n.id))
+      .map((n) => n.name);
+    const manualAccords = parseNotes(prodMainAccords) || [];
+    const mergedAccords = Array.from(new Set([...manualAccords, ...selectedNoteNames]));
+
     const fragranceNotes =
-      prodTopNotes || prodHeartNotes || prodBaseNotes || prodMainAccords ||
-      prodFragranceCharacter || prodSeason || prodOccasion
+      prodTopNotes || prodHeartNotes || prodBaseNotes || mergedAccords.length > 0 ||
+      prodFragranceCharacter || mergedSeasonStr || prodOccasion
         ? {
             topNotes: parseNotes(prodTopNotes),
             heartNotes: parseNotes(prodHeartNotes),
             baseNotes: parseNotes(prodBaseNotes),
-            mainAccords: parseNotes(prodMainAccords),
+            mainAccords: mergedAccords.length > 0 ? mergedAccords : undefined,
             fragranceCharacter: prodFragranceCharacter.trim() || undefined,
-            season: prodSeason.trim() || undefined,
+            season: mergedSeasonStr || undefined,
             occasion: prodOccasion.trim() || undefined,
           }
         : undefined;
@@ -1030,6 +1078,9 @@ export default function AdminDashboardPage() {
       productType: prodProductType.trim() || undefined,
       productTypeSlug: prodProductTypeSlug.trim() || undefined,
       customPerfumeType: customType,
+      perfumeClassification: effectiveClassification,
+      noteIds: prodNoteIds,
+      seasonIds: prodSeasonIds,
       isCustomizable: Boolean(prodIsCustomizable || customType),
       price: prodPrice,
       compareAtPrice: prodComparePrice > 0 ? prodComparePrice : prodPrice,
@@ -1059,17 +1110,30 @@ export default function AdminDashboardPage() {
       },
     };
 
-    saveProduct(newProd);
-    setIsProductModalOpen(false);
-    refreshData();
-    showSuccessNotice(`Product "${newProd.name}" saved successfully!`);
+    setIsSavingProduct(true);
+    try {
+      await saveProductToServer(newProd);
+      setIsProductModalOpen(false);
+      refreshData();
+      window.dispatchEvent(new Event("sh_homepage_sections_updated"));
+      showSuccessNotice(`Product "${newProd.name}" saved and linked to ${prodNoteIds.length} note(s) & ${prodSeasonIds.length} season(s)!`);
+    } catch (err: any) {
+      showErrorNotice(err?.message || "Failed to save product to database.");
+    } finally {
+      setIsSavingProduct(false);
+    }
   };
 
-  const handleDeleteProduct = (id: string, name: string) => {
-    if (confirm(`Are you sure you want to delete "${name}"? This product will be permanently removed.`)) {
-      deleteProduct(id);
+  const handleDeleteProduct = async (id: string, name: string) => {
+    if (!confirm(`Are you sure you want to delete "${name}"? This product will be permanently removed.`)) return;
+    const target = products.find((p) => p.id === id);
+    try {
+      await deleteProductFromServer(id, target?.slug);
       refreshData();
-      showSuccessNotice(`Product "${name}" was deleted.`);
+      window.dispatchEvent(new Event("sh_homepage_sections_updated"));
+      showSuccessNotice(`Product "${name}" was permanently deleted.`);
+    } catch (err: any) {
+      showErrorNotice(err?.message || "Failed to delete product.");
     }
   };
 
@@ -1114,11 +1178,28 @@ export default function AdminDashboardPage() {
         onChange={handleExecuteReplaceImage}
       />
 
-      {/* Global Success Banner */}
+      {/* Global Success & Error Banners */}
       {actionSuccessNotice && (
-        <div className="fixed top-5 right-5 z-50 bg-brand-black text-brand-gold border border-brand-gold/50 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-fade-in text-xs font-bold">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+        <div className="fixed top-5 right-5 z-[60] bg-brand-black text-brand-gold border border-brand-gold/50 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-fade-in text-xs font-bold max-w-md">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
           <span>{actionSuccessNotice}</span>
+        </div>
+      )}
+      {actionErrorNotice && (
+        <div
+          role="alert"
+          className="fixed top-5 right-5 z-[60] bg-rose-950 text-rose-100 border border-rose-500/70 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-fade-in text-xs font-bold max-w-md"
+        >
+          <AlertCircle className="w-4 h-4 text-rose-300 flex-shrink-0" />
+          <span className="flex-1">{actionErrorNotice}</span>
+          <button
+            type="button"
+            onClick={() => setActionErrorNotice(null)}
+            className="text-rose-300 hover:text-white"
+            aria-label="Dismiss error"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
@@ -2716,95 +2797,45 @@ export default function AdminDashboardPage() {
                   </label>
                 </div>
 
-                {/* 14. FRAGRANCE NOTES & PROFILE (for Custom Perfume Builder) */}
-                <div className="sm:col-span-2 bg-brand-black/5 p-5 rounded-2xl border border-brand-gold/20 space-y-4">
-                  <div className="flex items-center gap-2 pb-2 border-b border-brand-beige/40">
+                {/* 14. FRAGRANCE NOTES, CLASSIFICATION & SEASON RELATIONSHIPS (Part 7) */}
+                <div className="sm:col-span-2 bg-brand-black/5 p-5 rounded-2xl border border-brand-gold/30 space-y-5">
+                  <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-brand-beige/40">
                     <Sparkles className="w-4 h-4 text-brand-gold" />
                     <span className="font-serif font-bold text-sm text-brand-black uppercase tracking-wide">
-                      Fragrance Notes &amp; Profile
+                      Perfume Collection, Notes &amp; Season Links
                     </span>
-                    <span className="text-[10px] text-brand-espresso/50 ml-auto">Optional — enhances Custom Perfume Builder</span>
-                  </div>
-                  <p className="text-[11px] text-brand-espresso/60 leading-relaxed">
-                    Enter comma-separated notes (e.g. <em>Bergamot, Saffron, Black Pepper</em>). These display on the Custom Perfume Builder when a customer selects this fragrance.
-                  </p>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="space-y-1.5">
-                      <label className="font-bold uppercase tracking-wider text-brand-black text-[11px]">Top Notes</label>
-                      <input
-                        type="text"
-                        value={prodTopNotes}
-                        onChange={(e) => setProdTopNotes(e.target.value)}
-                        placeholder="Bergamot, Saffron, Pepper"
-                        className="w-full bg-white border border-brand-beige rounded-xl p-3 text-xs focus:outline-none focus:border-brand-gold"
-                      />
-                      <p className="text-[10px] text-brand-espresso/50">Opening scents (first 15 min)</p>
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="font-bold uppercase tracking-wider text-brand-black text-[11px]">Heart Notes</label>
-                      <input
-                        type="text"
-                        value={prodHeartNotes}
-                        onChange={(e) => setProdHeartNotes(e.target.value)}
-                        placeholder="Rose, Jasmine, Iris"
-                        className="w-full bg-white border border-brand-beige rounded-xl p-3 text-xs focus:outline-none focus:border-brand-gold"
-                      />
-                      <p className="text-[10px] text-brand-espresso/50">Middle/core character</p>
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="font-bold uppercase tracking-wider text-brand-black text-[11px]">Base Notes</label>
-                      <input
-                        type="text"
-                        value={prodBaseNotes}
-                        onChange={(e) => setProdBaseNotes(e.target.value)}
-                        placeholder="Musk, Oud, Sandalwood"
-                        className="w-full bg-white border border-brand-beige rounded-xl p-3 text-xs focus:outline-none focus:border-brand-gold"
-                      />
-                      <p className="text-[10px] text-brand-espresso/50">Long-lasting dry-down</p>
-                    </div>
+                    <span className="text-[10px] text-brand-espresso/60 ml-auto">
+                      Automatically connects this product to Shop by Notes, Scent by Season &amp; Custom Studio
+                    </span>
                   </div>
 
+                  {/* A. Structured Classification */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <label className="font-bold uppercase tracking-wider text-brand-black text-[11px]">Main Accords</label>
-                      <input
-                        type="text"
-                        value={prodMainAccords}
-                        onChange={(e) => setProdMainAccords(e.target.value)}
-                        placeholder="Floral, Woody, Fresh"
+                      <label className="font-bold uppercase tracking-wider text-brand-black text-[11px]">
+                        Perfume Classification
+                      </label>
+                      <select
+                        value={prodClassification}
+                        onChange={(e) => {
+                          const val = e.target.value as "Arabic Perfume" | "French Perfume" | "Other" | "";
+                          setProdClassification(val);
+                          if (val === "Arabic Perfume" || val === "French Perfume") {
+                            setProdCustomType(val);
+                          } else {
+                            setProdCustomType("None");
+                          }
+                        }}
                         className="w-full bg-white border border-brand-beige rounded-xl p-3 text-xs focus:outline-none focus:border-brand-gold"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="font-bold uppercase tracking-wider text-brand-black text-[11px]">Fragrance Character</label>
-                      <input
-                        type="text"
-                        value={prodFragranceCharacter}
-                        onChange={(e) => setProdFragranceCharacter(e.target.value)}
-                        placeholder="e.g. Warm & Sensual"
-                        className="w-full bg-white border border-brand-beige rounded-xl p-3 text-xs focus:outline-none focus:border-brand-gold"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="font-bold uppercase tracking-wider text-brand-black text-[11px]">Season</label>
-                      <input
-                        type="text"
-                        value={prodSeason}
-                        onChange={(e) => setProdSeason(e.target.value)}
-                        placeholder="e.g. All Year / Fall & Winter"
-                        className="w-full bg-white border border-brand-beige rounded-xl p-3 text-xs focus:outline-none focus:border-brand-gold"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="font-bold uppercase tracking-wider text-brand-black text-[11px]">Occasion</label>
-                      <input
-                        type="text"
-                        value={prodOccasion}
-                        onChange={(e) => setProdOccasion(e.target.value)}
-                        placeholder="e.g. Evening / Formal"
-                        className="w-full bg-white border border-brand-beige rounded-xl p-3 text-xs focus:outline-none focus:border-brand-gold"
-                      />
+                      >
+                        <option value="">Other / Unclassified</option>
+                        <option value="Arabic Perfume">Arabic Perfume</option>
+                        <option value="French Perfume">French Perfume</option>
+                        <option value="Other">Other</option>
+                      </select>
+                      <p className="text-[10px] text-brand-espresso/55">
+                        Groups perfumes into Arabic or French collections in Customize Your Perfume.
+                      </p>
                     </div>
                     <div className="space-y-1.5">
                       <label className="font-bold uppercase tracking-wider text-brand-black text-[11px]">Gender</label>
@@ -2820,6 +2851,181 @@ export default function AdminDashboardPage() {
                       </select>
                     </div>
                   </div>
+
+                  {/* B. Multi-select Fragrance Notes (Shop by Notes) */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="font-bold uppercase tracking-wider text-brand-black text-[11px]">
+                        Assign Fragrance Notes (Shop by Notes)
+                      </label>
+                      <span className="text-[10px] font-bold text-brand-gold-dark">
+                        {prodNoteIds.length} selected
+                      </span>
+                    </div>
+                    {availableNotes.length === 0 ? (
+                      <p className="text-[11px] text-brand-espresso/60 italic">
+                        No fragrance notes configured yet. Create them in Admin Panel → Homepage Sections → Fragrance Notes.
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        {availableNotes.map((note) => {
+                          const active = prodNoteIds.includes(note.id);
+                          return (
+                            <button
+                              key={note.id}
+                              type="button"
+                              onClick={() =>
+                                setProdNoteIds((prev) =>
+                                  prev.includes(note.id)
+                                    ? prev.filter((id) => id !== note.id)
+                                    : [...prev, note.id]
+                                )
+                              }
+                              className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all flex items-center gap-1.5 ${
+                                active
+                                  ? "bg-brand-black text-brand-gold border-brand-gold shadow-sm"
+                                  : "bg-white text-brand-espresso border-brand-beige hover:border-brand-gold"
+                              }`}
+                            >
+                              {active && <Check className="w-3 h-3" />}
+                              <span>{note.name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* C. Multi-select Scent by Season */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="font-bold uppercase tracking-wider text-brand-black text-[11px]">
+                        Assign Seasons (Scent by Season)
+                      </label>
+                      <span className="text-[10px] font-bold text-brand-gold-dark">
+                        {prodSeasonIds.length} selected
+                      </span>
+                    </div>
+                    {availableSeasons.length === 0 ? (
+                      <p className="text-[11px] text-brand-espresso/60 italic">
+                        No seasons configured yet. Manage seasons in Admin Panel → Homepage Sections → Seasons.
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        {availableSeasons.map((season) => {
+                          const active = prodSeasonIds.includes(season.id);
+                          return (
+                            <button
+                              key={season.id}
+                              type="button"
+                              onClick={() =>
+                                setProdSeasonIds((prev) =>
+                                  prev.includes(season.id)
+                                    ? prev.filter((id) => id !== season.id)
+                                    : [...prev, season.id]
+                                )
+                              }
+                              className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all flex items-center gap-1.5 ${
+                                active
+                                  ? "bg-brand-black text-brand-gold border-brand-gold shadow-sm"
+                                  : "bg-white text-brand-espresso border-brand-beige hover:border-brand-gold"
+                              }`}
+                            >
+                              {active && <Check className="w-3 h-3" />}
+                              <span>{season.name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="border-t border-brand-beige/40 pt-4 space-y-3">
+                    <p className="text-[11px] text-brand-espresso/65 leading-relaxed">
+                      Optional detailed scent pyramid (comma-separated, e.g. <em>Bergamot, Saffron, Black Pepper</em>).
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="font-bold uppercase tracking-wider text-brand-black text-[11px]">Top Notes</label>
+                        <input
+                          type="text"
+                          value={prodTopNotes}
+                          onChange={(e) => setProdTopNotes(e.target.value)}
+                          placeholder="Bergamot, Saffron, Pepper"
+                          className="w-full bg-white border border-brand-beige rounded-xl p-3 text-xs focus:outline-none focus:border-brand-gold"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="font-bold uppercase tracking-wider text-brand-black text-[11px]">Heart Notes</label>
+                        <input
+                          type="text"
+                          value={prodHeartNotes}
+                          onChange={(e) => setProdHeartNotes(e.target.value)}
+                          placeholder="Rose, Jasmine, Iris"
+                          className="w-full bg-white border border-brand-beige rounded-xl p-3 text-xs focus:outline-none focus:border-brand-gold"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="font-bold uppercase tracking-wider text-brand-black text-[11px]">Base Notes</label>
+                        <input
+                          type="text"
+                          value={prodBaseNotes}
+                          onChange={(e) => setProdBaseNotes(e.target.value)}
+                          placeholder="Musk, Oud, Sandalwood"
+                          className="w-full bg-white border border-brand-beige rounded-xl p-3 text-xs focus:outline-none focus:border-brand-gold"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="font-bold uppercase tracking-wider text-brand-black text-[11px]">Main Accords</label>
+                        <input
+                          type="text"
+                          value={prodMainAccords}
+                          onChange={(e) => setProdMainAccords(e.target.value)}
+                          placeholder="Floral, Woody, Fresh"
+                          className="w-full bg-white border border-brand-beige rounded-xl p-3 text-xs focus:outline-none focus:border-brand-gold"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="font-bold uppercase tracking-wider text-brand-black text-[11px]">Fragrance Character</label>
+                        <input
+                          type="text"
+                          value={prodFragranceCharacter}
+                          onChange={(e) => setProdFragranceCharacter(e.target.value)}
+                          placeholder="e.g. Warm & Sensual"
+                          className="w-full bg-white border border-brand-beige rounded-xl p-3 text-xs focus:outline-none focus:border-brand-gold"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="font-bold uppercase tracking-wider text-brand-black text-[11px]">Season Text Label (Optional)</label>
+                        <input
+                          type="text"
+                          value={prodSeason}
+                          onChange={(e) => setProdSeason(e.target.value)}
+                          placeholder="Auto-filled from selected seasons"
+                          className="w-full bg-white border border-brand-beige rounded-xl p-3 text-xs focus:outline-none focus:border-brand-gold"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="font-bold uppercase tracking-wider text-brand-black text-[11px]">Occasion</label>
+                        <input
+                          type="text"
+                          value={prodOccasion}
+                          onChange={(e) => setProdOccasion(e.target.value)}
+                          placeholder="e.g. Evening / Formal"
+                          className="w-full bg-white border border-brand-beige rounded-xl p-3 text-xs focus:outline-none focus:border-brand-gold"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  {uploadErrorMessage && (
+                    <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 text-xs flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                      <span>{uploadErrorMessage}</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* 15. SIGNATURE COLLECTION */}
@@ -2863,9 +3069,11 @@ export default function AdminDashboardPage() {
                   </button>
                   <button
                     type="submit"
-                    className="bg-brand-black text-brand-gold hover:bg-brand-gold hover:text-brand-black px-8 py-3 rounded-xl font-serif font-bold uppercase tracking-wider transition-all shadow-md flex items-center gap-2"
+                    disabled={isSavingProduct}
+                    className="bg-brand-black text-brand-gold hover:bg-brand-gold hover:text-brand-black px-8 py-3 rounded-xl font-serif font-bold uppercase tracking-wider transition-all shadow-md flex items-center gap-2 disabled:opacity-50"
                   >
-                    <Save className="w-4 h-4" /> Save Product & Update Catalog
+                    <Save className="w-4 h-4" />
+                    {isSavingProduct ? "Saving to Database..." : "Save Product & Update Catalog"}
                   </button>
                 </div>
               </form>
@@ -3181,9 +3389,11 @@ export default function AdminDashboardPage() {
                   </button>
                   <button
                     type="submit"
-                    className="bg-brand-gold hover:bg-brand-gold-light text-brand-black px-8 py-3 rounded-xl font-serif font-bold uppercase tracking-wider transition-all shadow-gold flex items-center gap-2"
+                    disabled={isSavingBanner}
+                    className="bg-brand-gold hover:bg-brand-gold-light text-brand-black px-8 py-3 rounded-xl font-serif font-bold uppercase tracking-wider transition-all shadow-gold flex items-center gap-2 disabled:opacity-50"
                   >
-                    <Save className="w-4 h-4" /> Save & Publish Banner
+                    <Save className="w-4 h-4" />
+                    {isSavingBanner ? "Saving Banner..." : "Save & Publish Banner"}
                   </button>
                 </div>
               </form>

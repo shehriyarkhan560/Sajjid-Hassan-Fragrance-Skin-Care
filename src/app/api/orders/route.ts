@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   try {
     const auth = requireAdminFromRequest(request);
     if (!auth.authorized) {
-      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+      return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
@@ -54,20 +54,27 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Customer details are required" }, { status: 400 });
     }
 
-    // Attach customerId if logged in via cookie/token and not already set
-    if (!orderData.customerId) {
-      try {
-        const { verifySessionToken } = await import("@/lib/auth-server");
-        const cookieToken = request.cookies.get("sh_auth_token")?.value;
-        if (cookieToken) {
-          const session = verifySessionToken(cookieToken);
-          if (session?.userId) {
-            orderData.customerId = session.userId;
-          }
+    // Security: Prevent public clients from spoofing customerId, orderStatus, or paymentStatus
+    delete orderData.customerId;
+    orderData.orderStatus = orderData.paymentDetails?.transactionId
+      ? "Payment Verification Pending"
+      : "Pending";
+    orderData.paymentStatus = orderData.paymentDetails?.transactionId
+      ? "Verification Pending"
+      : "Pending";
+
+    // Attach customerId strictly from verified server session cookie/token
+    try {
+      const { verifySessionToken, extractTokenFromRequest } = await import("@/lib/auth-server");
+      const token = extractTokenFromRequest(request);
+      if (token) {
+        const session = verifySessionToken(token);
+        if (session?.userId) {
+          orderData.customerId = session.userId;
         }
-      } catch (e) {
-        // Continue silently if auth parse fails
       }
+    } catch {
+      // Guest checkout continues safely
     }
 
     const saved = await saveServerOrder(orderData);
@@ -83,7 +90,7 @@ export async function PATCH(request: NextRequest) {
   try {
     const auth = requireAdminFromRequest(request);
     if (!auth.authorized) {
-      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+      return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }
     const { orderId, orderStatus, note, updatedBy, courierInfo } = await request.json();
 

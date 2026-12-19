@@ -31,12 +31,12 @@ export default function HomePage() {
 
   useEffect(() => {
     setProducts(getAllProducts().filter((p) => p.isActive !== false));
-    syncProductsFromServer(true).then((list) =>
+    syncProductsFromServer(false).then((list) =>
       setProducts(list.filter((p) => p.isActive !== false))
     );
 
     const loadCategories = () => {
-      fetch("/api/categories", { cache: "no-store" })
+      fetch("/api/categories")
         .then((res) => res.json())
         .then((data) => {
           if (data.success && Array.isArray(data.categories)) {
@@ -47,7 +47,7 @@ export default function HomePage() {
     };
 
     const loadHomepageSections = () => {
-      fetch("/api/homepage-sections", { cache: "no-store" })
+      fetch("/api/homepage-sections")
         .then((res) => res.json())
         .then((data) => {
           if (data.success && data.config) {
@@ -89,6 +89,101 @@ export default function HomePage() {
     [sectionsConfig?.skinCare, products]
   );
 
+  const meta = sectionsConfig?.sectionMeta || {};
+  const isVisible = (key: string) => meta[key]?.isVisible !== false;
+  const orderOf = (key: string, fallback: number) => meta[key]?.displayOrder ?? fallback;
+
+  const sections: Array<{ key: string; order: number; node: React.ReactNode }> = [
+    {
+      key: "categories",
+      order: orderOf("categories", 1),
+      node: isVisible("categories") ? (
+        <ShopByCategoriesSection key="categories" categories={categories} />
+      ) : null,
+    },
+    {
+      key: "brands",
+      order: orderOf("brands", 2),
+      node:
+        isVisible("brands") && sectionsConfig ? (
+          <ShopByBrandsSection key="brands" brands={sectionsConfig.brands} products={products} />
+        ) : null,
+    },
+    {
+      key: "genders",
+      order: orderOf("genders", 3),
+      node:
+        isVisible("genders") && sectionsConfig ? (
+          <ShopByGenderSection key="genders" genders={sectionsConfig.genders} products={products} />
+        ) : null,
+    },
+    {
+      key: "bestSellers",
+      order: orderOf("bestSellers", 4),
+      node: isVisible("bestSellers") ? (
+        <FeaturedProductsSection
+          key="bestSellers"
+          products={products}
+          bestSellerProductIds={sectionsConfig?.bestSellerProductIds}
+        />
+      ) : null,
+    },
+    {
+      key: "hairCare",
+      order: orderOf("hairCare", 5),
+      node: isVisible("hairCare") ? (
+        <CollectionCarouselSection
+          key="hairCare"
+          title={meta.hairCare?.heading || "Hair Care"}
+          products={hairCareProducts}
+          viewAllHref="/categories/hair-care"
+          backgroundClassName="bg-white"
+        />
+      ) : null,
+    },
+    {
+      key: "skinCare",
+      order: orderOf("skinCare", 6),
+      node: isVisible("skinCare") ? (
+        <CollectionCarouselSection
+          key="skinCare"
+          title={meta.skinCare?.heading || "Skin Care"}
+          products={skinCareProducts}
+          viewAllHref="/categories/skin-care"
+          backgroundClassName="bg-brand-ivory-light"
+        />
+      ) : null,
+    },
+    {
+      key: "notes",
+      order: orderOf("notes", 7),
+      node:
+        isVisible("notes") && sectionsConfig ? (
+          <ShopByNotesSection
+            key="notes"
+            notes={sectionsConfig.notes}
+            products={products}
+            title={meta.notes?.heading || "Shop by Notes"}
+            description={meta.notes?.description || undefined}
+          />
+        ) : null,
+    },
+    {
+      key: "seasons",
+      order: orderOf("seasons", 8),
+      node:
+        isVisible("seasons") && sectionsConfig ? (
+          <ScentBySeasonSection
+            key="seasons"
+            seasons={sectionsConfig.seasons}
+            products={products}
+            title={meta.seasons?.heading || "Scent by Season"}
+            description={meta.seasons?.description || undefined}
+          />
+        ) : null,
+    },
+  ].sort((a, b) => a.order - b.order);
+
   return (
     <div className="flex flex-col">
       {/* Hero Image Slider */}
@@ -97,50 +192,8 @@ export default function HomePage() {
       {/* Customize Your Perfume Strip */}
       <CustomizePerfumeSection />
 
-      {/* 1. Shop By Category (Circular horizontal row — untouched) */}
-      <ShopByCategoriesSection categories={categories} />
-
-      {/* 2. Shop By Brands */}
-      {sectionsConfig && (
-        <ShopByBrandsSection brands={sectionsConfig.brands} products={products} />
-      )}
-
-      {/* 3. Shop By Gender */}
-      {sectionsConfig && (
-        <ShopByGenderSection genders={sectionsConfig.genders} products={products} />
-      )}
-
-      {/* 4. Our Best Sellers */}
-      <FeaturedProductsSection
-        products={products}
-        bestSellerProductIds={sectionsConfig?.bestSellerProductIds}
-      />
-
-      {/* 5. Hair Care (Directly below Our Best Sellers) */}
-      <CollectionCarouselSection
-        title="Hair Care"
-        products={hairCareProducts}
-        viewAllHref="/categories/hair-care"
-        backgroundClassName="bg-white"
-      />
-
-      {/* 6. Skin Care (Directly below Hair Care) */}
-      <CollectionCarouselSection
-        title="Skin Care"
-        products={skinCareProducts}
-        viewAllHref="/categories/skin-care"
-        backgroundClassName="bg-brand-ivory-light"
-      />
-
-      {/* 7. Shop By Notes */}
-      {sectionsConfig && (
-        <ShopByNotesSection notes={sectionsConfig.notes} products={products} />
-      )}
-
-      {/* 8. Scent By Season */}
-      {sectionsConfig && (
-        <ScentBySeasonSection seasons={sectionsConfig.seasons} products={products} />
-      )}
+      {/* Admin-ordered & visibility-controlled storefront sections */}
+      {sections.map((s) => s.node)}
 
       {/* Compact Why Choose Sajid Hassan Section */}
       <WhyChooseSection />

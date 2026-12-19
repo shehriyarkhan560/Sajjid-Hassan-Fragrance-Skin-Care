@@ -10,9 +10,16 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 interface ShopByNotesSectionProps {
   notes: FragranceNoteItem[];
   products: Product[];
+  title?: string;
+  description?: string;
 }
 
-export function ShopByNotesSection({ notes, products }: ShopByNotesSectionProps) {
+export function ShopByNotesSection({
+  notes,
+  products,
+  title = "Shop by Notes",
+  description,
+}: ShopByNotesSectionProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const activeNotes = [...notes]
@@ -38,7 +45,12 @@ export function ShopByNotesSection({ notes, products }: ShopByNotesSectionProps)
       className="py-10 sm:py-14 bg-white border-b border-brand-beige/40"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <SectionHeading title="Shop by Notes" />
+        <SectionHeading title={title} className={description ? "mb-2" : undefined} />
+        {description && (
+          <p className="text-center text-xs sm:text-sm text-brand-espresso/70 max-w-xl mx-auto mb-6">
+            {description}
+          </p>
+        )}
 
         <div className="relative">
           <button

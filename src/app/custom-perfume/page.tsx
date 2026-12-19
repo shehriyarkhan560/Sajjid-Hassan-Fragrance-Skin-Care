@@ -440,9 +440,9 @@ function CustomPerfumeContent() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* LEFT COLUMN: STEPS 1 TO 4 + QUANTITY */}
-          <div className="lg:col-span-8 space-y-8">
+          <div className="lg:col-span-8 space-y-8 min-w-0">
             {/* ── STEP 1: SELECT PERFUME ── */}
-            <div className="bg-white p-6 sm:p-8 rounded-3xl border border-brand-beige/50 shadow-luxury space-y-6">
+            <div className="bg-white p-4 sm:p-8 rounded-3xl border border-brand-beige/50 shadow-luxury space-y-6 overflow-x-clip">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-brand-beige/40 pb-4">
                 <div className="flex items-center gap-3">
                   <span className="w-8 h-8 rounded-full bg-brand-black text-brand-gold font-serif font-bold text-sm flex items-center justify-center">
@@ -505,71 +505,137 @@ function CustomPerfumeContent() {
                 </div>
               </div>
 
-              {/* Perfumes Grid */}
+              {/* Perfumes Selection — Mobile horizontal swipeable rows grouped by Arabic & French (Part 6) */}
               {loading ? (
                 <p className="text-xs text-brand-espresso/60 py-6 text-center">Loading bespoke perfumes...</p>
               ) : visiblePerfumes.length === 0 ? (
                 <p className="text-xs text-brand-espresso/60 py-6 text-center">
                   No matching custom perfumes found.
                 </p>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                  {visiblePerfumes.map((p) => {
-                    const isSel = selectedPerfume?.id === p.id;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => handleSelectPerfume(p)}
-                        className={`group relative rounded-2xl border-2 text-left overflow-hidden transition-all flex flex-col ${
-                          isSel
-                            ? "border-brand-gold bg-brand-ivory-light ring-2 ring-brand-gold/40 shadow-md"
-                            : "border-brand-beige/50 hover:border-brand-gold/60 bg-white"
-                        }`}
-                      >
-                        <div className="relative aspect-square w-full bg-brand-ivory-light overflow-hidden">
-                          <Image
-                            src={p.mainImage}
-                            alt={p.name}
-                            fill
-                            className="object-cover transition-transform duration-500 group-hover:scale-105"
-                          />
-                          <span className="absolute top-2.5 left-2.5 bg-brand-black/85 text-brand-gold text-[10px] font-bold px-2.5 py-0.5 rounded-full">
-                            {p.perfumeType}
+              ) : (() => {
+                const renderPerfumeCard = (p: CustomPerfumeProduct, isMobileRow: boolean) => {
+                  const isSel = selectedPerfume?.id === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => handleSelectPerfume(p)}
+                      className={`group relative rounded-2xl border-2 text-left overflow-hidden transition-all flex flex-col ${
+                        isMobileRow
+                          ? "w-[44vw] max-w-[190px] min-w-[150px] flex-shrink-0 snap-start"
+                          : "w-full"
+                      } ${
+                        isSel
+                          ? "border-brand-gold bg-brand-ivory-light ring-2 ring-brand-gold/40 shadow-md"
+                          : "border-brand-beige/50 hover:border-brand-gold/60 bg-white"
+                      }`}
+                    >
+                      <div className="relative aspect-square w-full bg-brand-ivory-light overflow-hidden">
+                        <Image
+                          src={p.mainImage}
+                          alt={p.name}
+                          fill
+                          loading="lazy"
+                          sizes="(max-width: 767px) 44vw, (max-width: 1024px) 30vw, 240px"
+                          className="object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <span className="absolute top-2 left-2 bg-brand-black/85 text-brand-gold text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full">
+                          {p.perfumeType}
+                        </span>
+                        {p.isFeatured && (
+                          <span className="absolute bottom-2 left-2 bg-brand-gold text-brand-black text-[9px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                            <Star className="w-2.5 h-2.5 fill-brand-black" /> Featured
                           </span>
-                          {p.isFeatured && (
-                            <span className="absolute bottom-2.5 left-2.5 bg-brand-gold text-brand-black text-[9px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                              <Star className="w-2.5 h-2.5 fill-brand-black" /> Featured
-                            </span>
-                          )}
-                          {isSel && (
-                            <span className="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-brand-gold text-brand-black flex items-center justify-center shadow-md">
-                              <Check className="w-3.5 h-3.5 stroke-[3]" />
-                            </span>
+                        )}
+                        {isSel && (
+                          <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-brand-gold text-brand-black flex items-center justify-center shadow-md">
+                            <Check className="w-3.5 h-3.5 stroke-[3]" />
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between space-y-1.5">
+                        <div>
+                          <p className="text-[9px] sm:text-[10px] uppercase font-bold text-brand-gold-dark truncate">
+                            {p.brandName}
+                          </p>
+                          <h4 className="font-serif font-bold text-xs sm:text-sm text-brand-black line-clamp-1">
+                            {p.name}
+                          </h4>
+                          {p.fragranceFamily && (
+                            <p className="text-[10px] sm:text-[11px] text-brand-espresso/65 truncate">
+                              {p.fragranceFamily}
+                            </p>
                           )}
                         </div>
-                        <div className="p-3.5 flex-1 flex flex-col justify-between space-y-1.5">
-                          <div>
-                            <p className="text-[10px] uppercase font-bold text-brand-gold-dark truncate">{p.brandName}</p>
-                            <h4 className="font-serif font-bold text-sm text-brand-black line-clamp-1">{p.name}</h4>
-                            {p.fragranceFamily && (
-                              <p className="text-[11px] text-brand-espresso/65 truncate">{p.fragranceFamily}</p>
-                            )}
-                          </div>
-                          <div className="pt-2 border-t border-brand-beige/40 flex items-center justify-between">
-                            <span className="text-[11px] font-semibold text-brand-espresso/70">
-                              {p.gender || "Unisex"}
-                            </span>
-                            <span className="text-[10px] font-bold uppercase text-brand-gold-dark">
-                              {isSel ? "✓ Selected" : "Select Perfume"}
-                            </span>
-                          </div>
+                        <div className="pt-1.5 sm:pt-2 border-t border-brand-beige/40 flex items-center justify-between gap-1">
+                          <span className="text-[10px] sm:text-[11px] font-semibold text-brand-espresso/70 truncate">
+                            {p.gender || "Unisex"}
+                          </span>
+                          <span className="text-[9px] sm:text-[10px] font-bold uppercase text-brand-gold-dark whitespace-nowrap">
+                            {isSel ? "✓ Selected" : "Select"}
+                          </span>
                         </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+                      </div>
+                    </button>
+                  );
+                };
+
+                // Group by verified collection type without forcing Arabic/French onto unclassified items
+                const arabicGroup = visiblePerfumes.filter((p) =>
+                  (p.perfumeType || "").toLowerCase().includes("arabic")
+                );
+                const frenchGroup = visiblePerfumes.filter(
+                  (p) =>
+                    !(p.perfumeType || "").toLowerCase().includes("arabic") &&
+                    (p.perfumeType || "").toLowerCase().includes("french")
+                );
+                const otherGroup = visiblePerfumes.filter((p) => {
+                  const t = (p.perfumeType || "").toLowerCase();
+                  return !t.includes("arabic") && !t.includes("french");
+                });
+
+                const groups = [
+                  { key: "arabic", title: "ARABIC PERFUMES", subtitle: "Swipe left/right to explore", items: arabicGroup },
+                  { key: "french", title: "FRENCH PERFUMES", subtitle: "Swipe left/right to explore", items: frenchGroup },
+                  { key: "other", title: "OTHER PERFUMES", subtitle: "Swipe left/right to explore", items: otherGroup },
+                ].filter((g) => g.items.length > 0);
+
+                return (
+                  <div className="space-y-6 min-w-0">
+                    {groups.map((group) => (
+                      <div key={group.key} className="space-y-2.5 min-w-0">
+                        <div className="flex items-center justify-between gap-2 px-0.5">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="w-1.5 h-4 rounded-full bg-brand-gold flex-shrink-0" />
+                            <h4 className="font-serif font-bold text-xs sm:text-sm tracking-wider text-brand-black uppercase truncate">
+                              {group.title}
+                            </h4>
+                            <span className="text-[10px] font-bold text-brand-gold-dark bg-brand-gold/15 px-2 py-0.5 rounded-full flex-shrink-0">
+                              {group.items.length}
+                            </span>
+                          </div>
+                          <span className="md:hidden text-[10px] font-medium text-brand-espresso/55 whitespace-nowrap">
+                            Swipe →
+                          </span>
+                        </div>
+
+                        {/* Mobile (< md): Touch-friendly horizontal scroll row with peek & snap */}
+                        <div
+                          className="md:hidden flex flex-nowrap overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth gap-3 pb-2 -mx-1 px-1 overscroll-x-contain touch-pan-x"
+                          aria-label={`${group.title} horizontal selector`}
+                        >
+                          {group.items.map((p) => renderPerfumeCard(p, true))}
+                        </div>
+
+                        {/* Desktop & Laptop (>= md): Preserve 3-column grid */}
+                        <div className="hidden md:grid md:grid-cols-3 gap-4">
+                          {group.items.map((p) => renderPerfumeCard(p, false))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
 
               {/* Selected Perfume Complete Details & Notes */}
               {selectedPerfume && <CustomPerfumeDetailsPanel perfume={selectedPerfume} />}

@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
 
     const auth = requireAdminFromRequest(request);
     if (!auth.authorized) {
-      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+      return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }
 
     const { type, data } = body;
@@ -107,7 +107,7 @@ export async function DELETE(request: NextRequest) {
   try {
     const auth = requireAdminFromRequest(request);
     if (!auth.authorized) {
-      return NextResponse.json({ success: false, error: auth.error }, { status: 401 });
+      return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }
 
     const { searchParams } = new URL(request.url);

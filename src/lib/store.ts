@@ -295,6 +295,48 @@ export async function syncProductsFromServer(force = false): Promise<Product[]> 
   return getAllProducts();
 }
 
+export async function saveProductToServer(product: Product): Promise<Product> {
+  const res = await fetch("/api/products", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(product),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.success || !data?.product) {
+    throw new Error(data?.error || `Failed to save product (HTTP ${res.status}).`);
+  }
+  const saved: Product = data.product;
+  if (typeof window !== "undefined") {
+    const products = getAllProducts();
+    const idx = products.findIndex((p) => p.id === product.id || p.id === saved.id || p.slug === saved.slug);
+    const updated =
+      idx >= 0 ? products.map((p, i) => (i === idx ? saved : p)) : [saved, ...products];
+    setStorageItem(PRODUCTS_STORAGE_KEY, updated);
+    window.dispatchEvent(new CustomEvent("sh_products_updated", { detail: updated }));
+  }
+  return saved;
+}
+
+export async function deleteProductFromServer(productId: string, slug?: string): Promise<void> {
+  const params = new URLSearchParams({ id: productId });
+  if (slug) params.set("slug", slug);
+  const res = await fetch(`/api/products?${params.toString()}`, {
+    method: "DELETE",
+    credentials: "same-origin",
+    headers: getAuthHeaders(),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.success) {
+    throw new Error(data?.error || `Failed to delete product (HTTP ${res.status}).`);
+  }
+  if (typeof window !== "undefined") {
+    const filtered = getAllProducts().filter((p) => p.id !== productId && (!slug || p.slug !== slug));
+    setStorageItem(PRODUCTS_STORAGE_KEY, filtered);
+    window.dispatchEvent(new CustomEvent("sh_products_updated", { detail: filtered }));
+  }
+}
+
 export function saveProduct(product: Product): Product {
   const products = getAllProducts();
   const existingIndex = products.findIndex((p) => p.id === product.id);
@@ -632,6 +674,47 @@ export function getActiveBanners(): PromotionalBanner[] {
   });
 }
 
+export async function saveBannerToServer(banner: PromotionalBanner): Promise<PromotionalBanner> {
+  const res = await fetch("/api/banners", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(banner),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.success) {
+    throw new Error(data?.error || `Failed to save banner (HTTP ${res.status}).`);
+  }
+  const saved: PromotionalBanner = data.banner || banner;
+  if (typeof window !== "undefined") {
+    const banners = getAllBanners();
+    const idx = banners.findIndex((b) => b.id === saved.id);
+    const updated =
+      idx >= 0 ? banners.map((b, i) => (i === idx ? saved : b)) : [...banners, saved];
+    updated.sort((a, b) => a.displayOrder - b.displayOrder);
+    setStorageItem(BANNERS_STORAGE_KEY, updated);
+    window.dispatchEvent(new CustomEvent("sh_banners_updated", { detail: updated }));
+  }
+  return saved;
+}
+
+export async function deleteBannerFromServer(bannerId: string): Promise<void> {
+  const res = await fetch(`/api/banners?id=${encodeURIComponent(bannerId)}`, {
+    method: "DELETE",
+    credentials: "same-origin",
+    headers: getAuthHeaders(),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.success) {
+    throw new Error(data?.error || `Failed to delete banner (HTTP ${res.status}).`);
+  }
+  if (typeof window !== "undefined") {
+    const filtered = getAllBanners().filter((b) => b.id !== bannerId);
+    setStorageItem(BANNERS_STORAGE_KEY, filtered);
+    window.dispatchEvent(new CustomEvent("sh_banners_updated", { detail: filtered }));
+  }
+}
+
 export function saveBanner(banner: PromotionalBanner): PromotionalBanner {
   const banners = getAllBanners();
   const existingIdx = banners.findIndex((b) => b.id === banner.id);
@@ -690,6 +773,16 @@ export function reorderBanners(bannerId: string, direction: "up" | "down"): Prom
   setStorageItem(BANNERS_STORAGE_KEY, banners);
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("sh_banners_updated", { detail: banners }));
+    Promise.all(
+      banners.map((b) =>
+        fetch("/api/banners", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: getAuthHeaders(),
+          body: JSON.stringify(b),
+        })
+      )
+    ).catch((e) => console.warn("Banner reorder sync note:", e));
   }
   return banners;
 }

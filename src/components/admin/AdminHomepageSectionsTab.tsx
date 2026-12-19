@@ -35,7 +35,18 @@ import {
   slugifyValue,
 } from "@/lib/homepage-matching";
 
-type SectionSubTab = "brands" | "genders" | "best-sellers" | "notes" | "seasons";
+type SectionSubTab = "brands" | "genders" | "best-sellers" | "notes" | "seasons" | "layout";
+
+const SECTION_META_DEFAULTS: Array<{ key: string; label: string; defaultHeading: string }> = [
+  { key: "categories", label: "Shop by Category", defaultHeading: "Shop by Category" },
+  { key: "brands", label: "Shop by Brands", defaultHeading: "Shop by Brands" },
+  { key: "genders", label: "Shop by Gender", defaultHeading: "Shop by Gender" },
+  { key: "bestSellers", label: "Our Best Sellers", defaultHeading: "Our Best Sellers" },
+  { key: "hairCare", label: "Hair Care", defaultHeading: "Hair Care" },
+  { key: "skinCare", label: "Skin Care", defaultHeading: "Skin Care" },
+  { key: "notes", label: "Shop by Notes", defaultHeading: "Shop by Notes" },
+  { key: "seasons", label: "Scent by Season", defaultHeading: "Scent by Season" },
+];
 
 interface ProductPickerTarget {
   type: "brand" | "gender" | "note" | "season";
@@ -234,6 +245,7 @@ export function AdminHomepageSectionsTab() {
             { id: "best-sellers", label: `Best Sellers (${currentBestSellers.length})` },
             { id: "notes", label: `Fragrance Notes (${config.notes.length})` },
             { id: "seasons", label: `Seasons (${config.seasons.length})` },
+            { id: "layout", label: "Headings & Visibility" },
           ] as { id: SectionSubTab; label: string }[]
         ).map((t) => (
           <button
@@ -955,6 +967,97 @@ export function AdminHomepageSectionsTab() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* ── SECTION HEADINGS, DESCRIPTIONS, VISIBILITY & ORDER ─────── */}
+      {subTab === "layout" && (
+        <div className="space-y-4">
+          <p className="text-xs text-brand-espresso/75">
+            Customize each homepage section&apos;s heading, optional description, visibility, and display order. Click{" "}
+            <strong>Save All Changes</strong> to publish live.
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {SECTION_META_DEFAULTS.map((def, idx) => {
+              const current = config.sectionMeta?.[def.key] || {
+                key: def.key,
+                heading: def.defaultHeading,
+                description: "",
+                isVisible: true,
+                displayOrder: idx + 1,
+              };
+              const updateMeta = (patch: Partial<typeof current>) => {
+                setConfig({
+                  ...config,
+                  sectionMeta: {
+                    ...(config.sectionMeta || {}),
+                    [def.key]: { ...current, ...patch, key: def.key },
+                  },
+                });
+              };
+              return (
+                <div
+                  key={def.key}
+                  className={`p-4 rounded-2xl border space-y-3 ${
+                    current.isVisible
+                      ? "bg-brand-ivory-light/60 border-brand-beige/70"
+                      : "bg-neutral-100 border-neutral-300 opacity-75"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-brand-gold-dark">
+                      {def.label}
+                    </span>
+                    <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={current.isVisible !== false}
+                        onChange={(e) => updateMeta({ isVisible: e.target.checked })}
+                        className="accent-brand-gold rounded"
+                      />
+                      <span>{current.isVisible !== false ? "Visible" : "Hidden"}</span>
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-2.5 text-xs">
+                    <div className="col-span-3 space-y-1">
+                      <label className="text-[10px] font-bold uppercase text-brand-espresso/70">Heading</label>
+                      <input
+                        type="text"
+                        value={current.heading}
+                        onChange={(e) => updateMeta({ heading: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-brand-beige bg-white focus:outline-none focus:border-brand-gold"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold uppercase text-brand-espresso/70">Order</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={20}
+                        value={current.displayOrder}
+                        onChange={(e) => updateMeta({ displayOrder: Number(e.target.value) || idx + 1 })}
+                        className="w-full px-2.5 py-2 rounded-xl border border-brand-beige bg-white focus:outline-none focus:border-brand-gold"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1 text-xs">
+                    <label className="text-[10px] font-bold uppercase text-brand-espresso/70">
+                      Description (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={current.description || ""}
+                      onChange={(e) => updateMeta({ description: e.target.value })}
+                      placeholder="Short subtitle shown under section heading"
+                      className="w-full px-3 py-2 rounded-xl border border-brand-beige bg-white focus:outline-none focus:border-brand-gold"
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 
