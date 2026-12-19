@@ -93,14 +93,8 @@ export function ProductImageGallery({
             <ImageOff className="w-12 h-12 text-brand-espresso/40 mb-2" />
             <p className="font-serif font-bold text-sm text-brand-black">Image Unavailable</p>
             <p className="text-xs text-brand-espresso/60 mt-1 max-w-xs">
-              Photo {currentIndex + 1} of {safeImages.length} could not be loaded. You can replace this specific image in the Admin Panel without deleting other photos.
+              Photo {currentIndex + 1} of {safeImages.length} is temporarily unavailable.
             </p>
-            <Link
-              href="/admin"
-              className="mt-3 bg-brand-black text-brand-gold px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-sm"
-            >
-              <Edit className="w-3.5 h-3.5" /> Manage / Replace in Admin
-            </Link>
           </div>
         )}
 

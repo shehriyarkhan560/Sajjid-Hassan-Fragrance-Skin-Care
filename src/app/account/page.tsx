@@ -262,11 +262,6 @@ export default function AccountPage() {
               <span className="text-[10px] font-bold uppercase tracking-widest text-brand-gold bg-brand-gold/10 px-2.5 py-0.5 rounded-full border border-brand-gold/30">
                 Fragrance Connoisseur
               </span>
-              {isAdmin && (
-                <span className="text-[10px] font-bold uppercase tracking-widest text-brand-black bg-brand-gold px-2.5 py-0.5 rounded-full">
-                  Admin Verified
-                </span>
-              )}
             </div>
             <h1 className="font-serif font-bold text-2xl sm:text-3xl text-brand-gold">
               Welcome, {user?.fullName || "Valued Customer"}
@@ -277,14 +272,6 @@ export default function AccountPage() {
           </div>
 
           <div className="flex items-center gap-3 relative z-10">
-            {isAdmin && (
-              <Link
-                href="/admin"
-                className="bg-brand-gold hover:bg-brand-gold-light text-brand-black px-4 py-2.5 rounded-xl font-serif font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-gold"
-              >
-                <Shield className="w-4 h-4" /> Admin Panel
-              </Link>
-            )}
             <button
               onClick={handleLogout}
               className="text-xs font-bold uppercase tracking-wider text-rose-300 bg-rose-950/40 hover:bg-rose-900/60 border border-rose-500/30 px-4 py-2.5 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"

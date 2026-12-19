@@ -39,11 +39,7 @@ function LoginContent() {
     setLoading(false);
 
     if (res.success) {
-      if (res.user?.role === "admin") {
-        window.location.href = "/admin";
-      } else {
-        router.push(returnUrl);
-      }
+      router.push(returnUrl);
     } else {
       setError(res.message || "Failed to sign in. Please verify your email and password.");
     }

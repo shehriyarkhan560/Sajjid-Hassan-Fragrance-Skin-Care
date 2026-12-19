@@ -38,7 +38,7 @@ export function Header() {
   const pathname = usePathname();
   const { itemCount, setIsCartOpen } = useCart();
   const { wishlistCount } = useWishlist();
-  const { user, isAdmin, logout } = useAuth();
+  const { user, logout } = useAuth();
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -426,11 +426,6 @@ export function Header() {
                     <span className="hidden xl:inline-block text-[11px] font-semibold max-w-[85px] truncate text-brand-ivory pr-0.5">
                       {user.fullName.split(" ")[0]}
                     </span>
-                    {isAdmin && (
-                      <span className="hidden md:inline-block text-[9px] font-bold bg-brand-gold text-brand-black px-1.5 py-0.5 rounded">
-                        ADMIN
-                      </span>
-                    )}
                     <ChevronDown className={`w-3 h-3 text-brand-gold/70 transition-transform ${isUserMenuOpen ? "rotate-180" : ""}`} />
                   </button>
 
@@ -462,16 +457,6 @@ export function Header() {
                       >
                         <Heart className="w-3.5 h-3.5 text-brand-gold" /> Fragrance Wishlist
                       </Link>
-
-                      {isAdmin && (
-                        <Link
-                          href="/admin"
-                          onClick={() => setIsUserMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-4 py-2 text-brand-gold hover:bg-brand-gold/10 transition-colors font-bold border-t border-brand-gold/15 mt-1 pt-2"
-                        >
-                          <Shield className="w-3.5 h-3.5" /> Admin Dashboard
-                        </Link>
-                      )}
 
                       <div className="border-t border-brand-gold/15 mt-1 pt-1">
                         <button
