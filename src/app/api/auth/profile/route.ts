@@ -56,8 +56,7 @@ export async function PATCH(request: NextRequest) {
         );
         const isHttps =
           request.headers.get("x-forwarded-proto") === "https" ||
-          request.url.startsWith("https://") ||
-          process.env.NODE_ENV === "production";
+          request.url.startsWith("https://");
         response.cookies.set("sh_auth_token", newToken, {
           httpOnly: true,
           secure: isHttps,

@@ -9,6 +9,7 @@ import {
 import {
   isAdminSetupCompleted,
   markAdminSetupCompleted,
+  isSetupKeyConfigured,
   verifySetupKey,
   getClientIp,
   getIpLockoutStatus,
@@ -22,6 +23,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     success: true,
     setupRequired: !isAdminSetupCompleted(),
+    serverConfigured: isSetupKeyConfigured(),
     lockout,
   });
 }
@@ -43,6 +45,17 @@ export async function POST(request: NextRequest) {
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
     const confirmPassword = String(body.confirmPassword || "");
+
+    if (!isSetupKeyConfigured()) {
+      return NextResponse.json(
+        {
+          success: false,
+          serverNotConfigured: true,
+          error: "Server not configured: SETUP_KEY is missing or too short (min 8 chars) in server environment variables.",
+        },
+        { status: 500 }
+      );
+    }
 
     if (!setupKey) {
       return NextResponse.json(

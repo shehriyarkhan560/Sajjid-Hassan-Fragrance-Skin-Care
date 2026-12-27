@@ -20,6 +20,7 @@ export default function AdminSetupPage() {
 
   const [checking, setChecking] = useState(true);
   const [setupRequired, setSetupRequired] = useState(true);
+  const [serverConfigured, setServerConfigured] = useState(true);
 
   const [setupKey, setSetupKey] = useState("");
   const [email, setEmail] = useState("");
@@ -37,6 +38,12 @@ export default function AdminSetupPage() {
         if (!active) return;
         if (data?.setupRequired === false) {
           setSetupRequired(false);
+        }
+        if (data?.serverConfigured === false) {
+          setServerConfigured(false);
+          setErrorMsg(
+            "Server not configured: SETUP_KEY is missing in the server environment variables."
+          );
         }
       })
       .catch(() => {})
@@ -71,11 +78,12 @@ export default function AdminSetupPage() {
 
     setSubmitting(true);
     try {
+      const cleanSetupKey = setupKey.trim().replace(/^["']|["']$/g, "").trim();
       const res = await fetch("/api/admin/setup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          setupKey: setupKey.trim(),
+          setupKey: cleanSetupKey,
           email: email.trim(),
           password,
           confirmPassword,

@@ -65,12 +65,21 @@ export function markAdminSetupCompleted(adminUserId: string): void {
   });
 }
 
+function normalizeSetupKey(raw: string | undefined): string {
+  if (!raw) return "";
+  return raw.trim().replace(/^["']|["']$/g, "").trim();
+}
+
+export function isSetupKeyConfigured(): boolean {
+  return normalizeSetupKey(process.env.SETUP_KEY).length >= 8;
+}
+
 export function verifySetupKey(providedKey: string): boolean {
-  const expectedKey = process.env.SETUP_KEY?.trim();
-  if (!expectedKey || expectedKey.length < 8) {
+  const expectedKey = normalizeSetupKey(process.env.SETUP_KEY);
+  if (expectedKey.length < 8) {
     return false;
   }
-  const cleanProvided = providedKey.trim();
+  const cleanProvided = normalizeSetupKey(providedKey);
   const a = Buffer.from(cleanProvided, "utf-8");
   const b = Buffer.from(expectedKey, "utf-8");
   if (a.length !== b.length) {

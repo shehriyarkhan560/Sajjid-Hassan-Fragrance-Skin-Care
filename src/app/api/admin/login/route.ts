@@ -102,8 +102,7 @@ export async function POST(request: NextRequest) {
 
     const isHttps =
       request.headers.get("x-forwarded-proto") === "https" ||
-      request.url.startsWith("https://") ||
-      process.env.NODE_ENV === "production";
+      request.url.startsWith("https://");
     const maxAge = rememberMe ? 7 * 24 * 60 * 60 : 12 * 60 * 60;
 
     response.cookies.set("sh_auth_token", token, {
