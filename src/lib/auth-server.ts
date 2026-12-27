@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
+import bcrypt from "bcryptjs";
 import type { NextRequest } from "next/server";
 import { UserProfile, Order } from "@/types";
 import { getServerOrders } from "@/lib/server-store";
@@ -69,17 +70,8 @@ export function getUserPasswordFingerprint(user: UserRecord): string {
 }
 
 export function validateAdminPasswordStrength(password: string): string | null {
-  if (!password || password.length < 10) {
-    return "Administrator password must be at least 10 characters long.";
-  }
-  if (!/[A-Z]/.test(password)) {
-    return "Administrator password must include at least one uppercase letter.";
-  }
-  if (!/[a-z]/.test(password)) {
-    return "Administrator password must include at least one lowercase letter.";
-  }
-  if (!/[0-9]/.test(password)) {
-    return "Administrator password must include at least one number.";
+  if (!password || password.length < 8) {
+    return "Administrator password must be at least 8 characters long.";
   }
   return null;
 }
@@ -118,15 +110,25 @@ function writeJsonFile<T>(filename: string, data: T): void {
 // SECURITY & CRYPTOGRAPHY
 // ========================================================
 
-export function hashPassword(password: string, providedSalt?: string): { salt: string; hash: string } {
-  const salt = providedSalt || crypto.randomBytes(16).toString("hex");
-  const hash = crypto.pbkdf2Sync(password, salt, 10000, 64, "sha512").toString("hex");
-  return { salt, hash };
+const BCRYPT_ROUNDS = 12;
+
+export function hashPassword(password: string): { salt: string; hash: string } {
+  const hash = bcrypt.hashSync(password, BCRYPT_ROUNDS);
+  return { salt: "bcrypt", hash };
 }
 
 export function verifyPassword(password: string, salt: string, expectedHash: string): boolean {
-  const { hash } = hashPassword(password, salt);
-  return crypto.timingSafeEqual(Buffer.from(hash, "hex"), Buffer.from(expectedHash, "hex"));
+  if (!expectedHash) return false;
+  if (expectedHash.startsWith("$2a$") || expectedHash.startsWith("$2b$") || expectedHash.startsWith("$2y$")) {
+    return bcrypt.compareSync(password, expectedHash);
+  }
+  // Legacy PBKDF2 fallback for pre-existing customer records
+  if (!salt) return false;
+  const derived = crypto.pbkdf2Sync(password, salt, 10000, 64, "sha512").toString("hex");
+  const a = Buffer.from(derived, "hex");
+  const b = Buffer.from(expectedHash, "hex");
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 export function createSessionToken(user: UserProfile, rememberMe = true, pwdFingerprint?: string): string {
