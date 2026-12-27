@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { loginCustomer, findUserByEmail } from "@/lib/auth-server";
+import { loginCustomer, findUserByEmailAsync } from "@/lib/auth-server";
 import {
   getClientIp,
   getIpLockoutStatus,
@@ -42,11 +42,11 @@ export async function POST(request: NextRequest) {
 
     const ip = getClientIp(request);
     const cleanEmail = String(email).trim().toLowerCase();
-    const targetUser = findUserByEmail(cleanEmail);
+    const targetUser = await findUserByEmailAsync(cleanEmail);
 
     // Enforce strict 30-min IP lockout if targeting an admin account
     if (targetUser?.role === "admin") {
-      const lockout = getIpLockoutStatus(ip);
+      const lockout = await getIpLockoutStatus(ip);
       if (lockout.locked) {
         return NextResponse.json(
           {
@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
     const result = await loginCustomer({ email: cleanEmail, password, rememberMe });
     if (!result.success) {
       if (targetUser?.role === "admin") {
-        const lockout = recordFailedAdminLogin(ip);
+        const lockout = await recordFailedAdminLogin(ip);
         return NextResponse.json(
           {
             success: false,
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
 
     clearRateLimit(rateKey);
     if (result.user?.role === "admin") {
-      clearIpLockout(ip);
+      await clearIpLockout(ip);
     }
 
     // Never expose admin session token in JSON body (HttpOnly cookie only)

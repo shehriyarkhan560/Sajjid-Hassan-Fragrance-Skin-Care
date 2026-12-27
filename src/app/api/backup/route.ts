@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import { requireAdminFromRequest } from "@/lib/auth-server";
@@ -30,7 +30,7 @@ function writeDataJson(filename: string, value: unknown) {
 // GET /api/backup - Export full database snapshot for Admin backup & recovery
 export async function GET(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }
@@ -113,7 +113,7 @@ export async function GET(request: NextRequest) {
 // POST /api/backup - Restore database snapshot from Admin JSON backup
 export async function POST(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }

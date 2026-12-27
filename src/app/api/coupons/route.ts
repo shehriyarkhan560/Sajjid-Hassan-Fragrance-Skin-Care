@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { getServerCoupons, saveServerCoupon, deleteServerCoupon } from "@/lib/server-store";
 import { requireAdminFromRequest } from "@/lib/auth-server";
 import { recordAdminAuditLog } from "@/lib/audit-store";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // GET /api/coupons (Admin only)
 export async function GET(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }
@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
 // POST /api/coupons (Admin only)
 export async function POST(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
 // DELETE /api/coupons?id=... (Admin only)
 export async function DELETE(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }

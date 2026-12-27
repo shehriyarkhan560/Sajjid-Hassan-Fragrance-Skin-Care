@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  getAllUsers,
-  saveAllUsers,
   hashPassword,
   validateAdminPasswordStrength,
+  saveAdminAccountAsync,
   UserRecord,
 } from "@/lib/auth-server";
 import {
@@ -13,24 +12,63 @@ import {
   verifySetupKey,
   getClientIp,
   getIpLockoutStatus,
+  getCloudConfigError,
 } from "@/lib/admin-security";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const ip = getClientIp(request);
-  const lockout = getIpLockoutStatus(ip);
-  return NextResponse.json({
-    success: true,
-    setupRequired: !isAdminSetupCompleted(),
-    serverConfigured: isSetupKeyConfigured(),
-    lockout,
-  });
+  const cloudErr = getCloudConfigError();
+  if (cloudErr) {
+    return NextResponse.json(
+      {
+        success: false,
+        setupRequired: true,
+        serverConfigured: false,
+        error: cloudErr,
+        lockout: { locked: false, lockedUntil: null, remainingSeconds: 0 },
+      },
+      { status: 500 }
+    );
+  }
+
+  try {
+    const ip = getClientIp(request);
+    const [setupCompleted, lockout] = await Promise.all([
+      isAdminSetupCompleted(),
+      getIpLockoutStatus(ip),
+    ]);
+    return NextResponse.json({
+      success: true,
+      setupRequired: !setupCompleted,
+      serverConfigured: isSetupKeyConfigured(),
+      lockout,
+    });
+  } catch (err: any) {
+    console.error("GET /api/admin/setup error:", err);
+    return NextResponse.json(
+      {
+        success: false,
+        setupRequired: true,
+        serverConfigured: false,
+        error: err?.message || "Database configuration error.",
+      },
+      { status: 500 }
+    );
+  }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    if (isAdminSetupCompleted()) {
+    const cloudErr = getCloudConfigError();
+    if (cloudErr) {
+      return NextResponse.json(
+        { success: false, serverNotConfigured: true, error: cloudErr },
+        { status: 500 }
+      );
+    }
+
+    if (await isAdminSetupCompleted()) {
       return NextResponse.json(
         {
           success: false,
@@ -51,7 +89,8 @@ export async function POST(request: NextRequest) {
         {
           success: false,
           serverNotConfigured: true,
-          error: "Server not configured: SETUP_KEY is missing or too short (min 8 chars) in server environment variables.",
+          error:
+            "Server not configured: SETUP_KEY is missing or too short (min 8 chars) in server environment variables.",
         },
         { status: 500 }
       );
@@ -104,15 +143,8 @@ export async function POST(request: NextRequest) {
       createdAt: new Date().toISOString(),
     };
 
-    // Preserve customer accounts, replace any unconfigured/seeded admin records
-    const existingUsers = getAllUsers();
-    const nonAdminUsers = existingUsers.filter(
-      (u) => u.role !== "admin" && u.email.toLowerCase() !== email
-    );
-    nonAdminUsers.unshift(adminUser);
-    saveAllUsers(nonAdminUsers);
-
-    markAdminSetupCompleted(adminUser.id);
+    await saveAdminAccountAsync(adminUser);
+    await markAdminSetupCompleted(adminUser.id);
 
     return NextResponse.json(
       {
@@ -121,10 +153,13 @@ export async function POST(request: NextRequest) {
       },
       { status: 201 }
     );
-  } catch (err) {
+  } catch (err: any) {
     console.error("POST /api/admin/setup error:", err);
     return NextResponse.json(
-      { success: false, error: "Failed to complete administrator setup." },
+      {
+        success: false,
+        error: err?.message || "Failed to complete administrator setup.",
+      },
       { status: 500 }
     );
   }

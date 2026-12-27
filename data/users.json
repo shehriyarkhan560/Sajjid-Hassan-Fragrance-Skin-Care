@@ -7,9 +7,11 @@
     "role": "admin",
     "emailVerified": true,
     "isActive": true,
-    "passwordHash": "$2b$12$Wfk1U8p91B8e0qLmbZ6zwepWQkrnnfW6g4/fVFwPYmm3VLwT2PAFG",
+    "passwordHash": "$2b$12$MM1MWC3gRQ7DCwG58QqXtudGgfz7TfSnCKODjLI6eLf/g/OCyQsjO",
     "salt": "bcrypt",
-    "createdAt": "2026-12-27T11:04:13.888Z"
+    "createdAt": "2026-12-27T11:04:13.888Z",
+    "lastLoginAt": "2026-12-27T11:20:38.681Z",
+    "updatedAt": "2026-12-27T11:12:21.281Z"
   },
   {
     "id": "usr-ayesha-khan",

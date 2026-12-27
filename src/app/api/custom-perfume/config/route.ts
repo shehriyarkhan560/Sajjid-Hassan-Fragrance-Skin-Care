@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 import { requireAdminFromRequest } from "@/lib/auth-server";
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }
@@ -105,7 +105,7 @@ export async function POST(request: NextRequest) {
 // DELETE /api/custom-perfume/config?type=oil|bottle|size&id=...
 export async function DELETE(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }

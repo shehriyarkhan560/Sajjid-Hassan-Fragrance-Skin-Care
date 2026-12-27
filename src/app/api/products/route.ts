@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import {
@@ -136,7 +136,7 @@ export async function GET(request: NextRequest) {
 // POST /api/products - Upsert a product into Supabase (if configured) and local JSON store (Admin only)
 export async function POST(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json(
         { success: false, error: auth.error },
@@ -339,7 +339,7 @@ export async function POST(request: NextRequest) {
 // DELETE /api/products - Delete product from Supabase and local JSON (Admin only)
 export async function DELETE(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json(
         { success: false, error: auth.error },

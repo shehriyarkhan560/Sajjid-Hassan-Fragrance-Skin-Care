@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { getServerStockMovements, adjustProductStock } from "@/lib/server-store";
 import { getServerProductsList } from "@/lib/custom-studio-store";
 import { requireAdminFromRequest } from "@/lib/auth-server";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // GET /api/inventory (Admin only - uses authoritative server product store)
 export async function GET(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }
@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
 // POST /api/inventory (Admin manual stock adjustment or restock)
 export async function POST(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }

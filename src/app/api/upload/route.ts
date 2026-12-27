@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import {
@@ -219,7 +219,7 @@ export async function POST(request: NextRequest) {
 
     // Store asset folders require Administrator authentication; customer payment receipts allowed with strict validation
     if (folder !== "receipts") {
-      const auth = requireAdminFromRequest(request);
+      const auth = await requireAdminFromRequest(request);
       if (!auth.authorized) {
         return NextResponse.json(
           { success: false, error: auth.error || "Unauthorized" },
@@ -282,7 +282,7 @@ export async function POST(request: NextRequest) {
 // DELETE /api/upload - Safely remove an uploaded image from Supabase Storage or local disk (Admin only)
 export async function DELETE(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json(
         { success: false, error: auth.error || "Unauthorized" },

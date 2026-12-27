@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   verifySessionToken,
-  findUserById,
+  findUserByIdAsync,
   updateUserProfile,
   changeUserPassword,
   createSessionToken,
@@ -9,7 +9,7 @@ import {
   sanitizeUser,
 } from "@/lib/auth-server";
 
-function getAuthenticatedUserId(request: NextRequest): string | null {
+async function getAuthenticatedUserId(request: NextRequest): Promise<string | null> {
   const cookieToken = request.cookies.get("sh_auth_token")?.value;
   const authHeader = request.headers.get("authorization");
   const headerToken = authHeader?.startsWith("Bearer ") ? authHeader.substring(7) : null;
@@ -17,7 +17,7 @@ function getAuthenticatedUserId(request: NextRequest): string | null {
   if (!token) return null;
   const session = verifySessionToken(token);
   if (!session?.userId) return null;
-  const user = findUserById(session.userId);
+  const user = await findUserByIdAsync(session.userId);
   if (!user) return null;
   if (session.fp && session.fp !== getUserPasswordFingerprint(user)) {
     return null;
@@ -27,7 +27,7 @@ function getAuthenticatedUserId(request: NextRequest): string | null {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const userId = getAuthenticatedUserId(request);
+    const userId = await getAuthenticatedUserId(request);
     if (!userId) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
@@ -46,7 +46,7 @@ export async function PATCH(request: NextRequest) {
       if (!res.success) {
         return NextResponse.json({ success: false, error: res.error }, { status: 400 });
       }
-      const updatedUser = findUserById(userId);
+      const updatedUser = await findUserByIdAsync(userId);
       const response = NextResponse.json({ success: true, message: "Password updated successfully." });
       if (updatedUser) {
         const newToken = createSessionToken(

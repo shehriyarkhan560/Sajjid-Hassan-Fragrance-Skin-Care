@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { getServerOrders, saveServerOrder, updateServerOrderStatus } from "@/lib/server-store";
 import { requireAdminFromRequest } from "@/lib/auth-server";
 import { recordAdminAuditLog } from "@/lib/audit-store";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // GET /api/orders - Fetch orders with server-side filtering (Admin only to protect customer PII)
 export async function GET(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }
@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
 // PATCH /api/orders - Update order status, courier info, or notes (Admin only)
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }

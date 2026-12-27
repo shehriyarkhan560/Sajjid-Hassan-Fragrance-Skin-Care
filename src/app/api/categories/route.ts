@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { requireAdminFromRequest } from "@/lib/auth-server";
 import { recordAdminAuditLog } from "@/lib/audit-store";
 import {
@@ -53,7 +53,7 @@ export async function GET() {
 // POST /api/categories - Create or update main category, subcategory, or product type
 export async function POST(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }
@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
 // DELETE /api/categories - Safe deletion with dependency check
 export async function DELETE(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }

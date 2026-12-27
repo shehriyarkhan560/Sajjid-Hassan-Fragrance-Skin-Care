@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { requireAdminFromRequest } from "@/lib/auth-server";
 import {
   getServerCustomPerfumes,
@@ -91,7 +91,7 @@ export async function GET(request: NextRequest) {
 // POST /api/custom-perfumes - Create or update a custom perfume (Admin only)
 export async function POST(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }
@@ -115,7 +115,7 @@ export async function POST(request: NextRequest) {
 // DELETE /api/custom-perfumes?id=...
 export async function DELETE(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }

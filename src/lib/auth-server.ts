@@ -5,6 +5,8 @@ import bcrypt from "bcryptjs";
 import type { NextRequest } from "next/server";
 import { UserProfile, Order } from "@/types";
 import { getServerOrders } from "@/lib/server-store";
+import { createServerClient } from "@/lib/supabase/server";
+import { useSupabaseAdminStore } from "@/lib/admin-security";
 
 export interface UserRecord extends UserProfile {
   passwordHash: string;
@@ -78,6 +80,151 @@ export function recordAdminLoginTimestamp(userId: string): void {
     users[idx].lastLoginAt = new Date().toISOString();
     writeJsonFile(USERS_FILE, users);
   }
+}
+
+function mapSupabaseAdminRow(row: any): UserRecord {
+  return {
+    id: row.id,
+    email: row.email,
+    fullName: row.full_name || "Administrator",
+    phone: row.phone || "",
+    role: "admin",
+    passwordHash: row.password_hash,
+    salt: row.salt || "bcrypt",
+    emailVerified: row.email_verified !== false,
+    isActive: row.is_active !== false,
+    lastLoginAt: row.last_login_at || undefined,
+    createdAt: row.created_at || new Date().toISOString(),
+    updatedAt: row.updated_at || undefined,
+  };
+}
+
+export async function findAdminByEmailAsync(email: string): Promise<UserRecord | null> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (useSupabaseAdminStore()) {
+    const supabase = createServerClient();
+    const { data, error } = await supabase
+      .from("admin_accounts")
+      .select("*")
+      .ilike("email", cleanEmail)
+      .maybeSingle();
+    if (error) {
+      console.error("Supabase findAdminByEmailAsync error:", error.message);
+      throw new Error(`Database error reading admin account: ${error.message}`);
+    }
+    return data ? mapSupabaseAdminRow(data) : null;
+  }
+  const user = findUserByEmail(cleanEmail);
+  return user && user.role === "admin" ? user : null;
+}
+
+export async function findAdminByIdAsync(id: string): Promise<UserRecord | null> {
+  if (useSupabaseAdminStore()) {
+    const supabase = createServerClient();
+    const { data, error } = await supabase
+      .from("admin_accounts")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+    if (error) {
+      console.error("Supabase findAdminByIdAsync error:", error.message);
+      return null;
+    }
+    return data ? mapSupabaseAdminRow(data) : null;
+  }
+  const user = findUserById(id);
+  return user && user.role === "admin" ? user : null;
+}
+
+export async function saveAdminAccountAsync(admin: UserRecord): Promise<void> {
+  if (useSupabaseAdminStore()) {
+    const supabase = createServerClient();
+    // Single-owner setup: remove any stale admin rows first
+    await supabase.from("admin_accounts").delete().neq("id", admin.id);
+    const { error } = await supabase.from("admin_accounts").upsert(
+      {
+        id: admin.id,
+        email: admin.email.trim().toLowerCase(),
+        full_name: admin.fullName || "Administrator",
+        phone: admin.phone || "",
+        role: "admin",
+        password_hash: admin.passwordHash,
+        salt: admin.salt || "bcrypt",
+        email_verified: admin.emailVerified !== false,
+        is_active: admin.isActive !== false,
+        created_at: admin.createdAt || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "id" }
+    );
+    if (error) {
+      console.error("Supabase saveAdminAccountAsync error:", error.message);
+      throw new Error(`Database error saving admin account: ${error.message}`);
+    }
+    return;
+  }
+
+  const existingUsers = getAllUsers();
+  const nonAdminUsers = existingUsers.filter(
+    (u) => u.role !== "admin" && u.email.toLowerCase() !== admin.email.toLowerCase()
+  );
+  nonAdminUsers.unshift(admin);
+  saveAllUsers(nonAdminUsers);
+}
+
+export async function recordAdminLoginTimestampAsync(userId: string): Promise<void> {
+  if (useSupabaseAdminStore()) {
+    const supabase = createServerClient();
+    await supabase
+      .from("admin_accounts")
+      .update({ last_login_at: new Date().toISOString() })
+      .eq("id", userId);
+    return;
+  }
+  recordAdminLoginTimestamp(userId);
+}
+
+export async function updateAdminPasswordAsync(
+  userId: string,
+  salt: string,
+  passwordHash: string
+): Promise<boolean> {
+  if (useSupabaseAdminStore()) {
+    const supabase = createServerClient();
+    const { error } = await supabase
+      .from("admin_accounts")
+      .update({
+        salt,
+        password_hash: passwordHash,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", userId);
+    if (error) {
+      console.error("Supabase updateAdminPasswordAsync error:", error.message);
+      return false;
+    }
+    return true;
+  }
+  const users = getAllUsers();
+  const idx = users.findIndex((u) => u.id === userId);
+  if (idx === -1) return false;
+  users[idx].salt = salt;
+  users[idx].passwordHash = passwordHash;
+  users[idx].updatedAt = new Date().toISOString();
+  writeJsonFile(USERS_FILE, users);
+  return true;
+}
+
+export async function findUserByEmailAsync(email: string): Promise<UserRecord | null> {
+  const admin = await findAdminByEmailAsync(email);
+  if (admin) return admin;
+  return findUserByEmail(email);
+}
+
+export async function findUserByIdAsync(id: string): Promise<UserRecord | null> {
+  const admin = await findAdminByIdAsync(id);
+  if (admin) return admin;
+  return findUserById(id);
 }
 
 export function validateAdminPasswordStrength(password: string): string | null {
@@ -194,13 +341,13 @@ export function extractTokenFromRequest(request: NextRequest): string | null {
   return cookieToken || headerToken || null;
 }
 
-export function requireAdminFromRequest(request: NextRequest): {
+export async function requireAdminFromRequest(request: NextRequest): Promise<{
   authorized: boolean;
   status?: number;
   userId?: string;
   email?: string;
   error?: string;
-} {
+}> {
   const token = extractTokenFromRequest(request);
   if (!token) {
     return { authorized: false, status: 401, error: "Administrator authentication required." };
@@ -213,8 +360,8 @@ export function requireAdminFromRequest(request: NextRequest): {
     return { authorized: false, status: 403, error: "Forbidden: Administrator privileges required." };
   }
 
-  // Cross-check against persisted user record to enforce role revocation, email verification & credential changes
-  const currentUser = findUserById(session.userId);
+  // Cross-check against persisted user record (Supabase in prod, local JSON in dev)
+  const currentUser = await findAdminByIdAsync(session.userId);
   if (!currentUser || currentUser.role !== "admin") {
     return { authorized: false, status: 403, error: "Forbidden: Administrator privileges revoked or invalid." };
   }
@@ -312,7 +459,7 @@ export async function loginCustomer(params: {
     return { success: false, error: "Email and password are required." };
   }
 
-  const user = findUserByEmail(cleanEmail);
+  const user = await findUserByEmailAsync(cleanEmail);
   if (!user) {
     return { success: false, error: "Invalid email address or password." };
   }
@@ -336,15 +483,16 @@ export async function loginCustomer(params: {
         error: "This administrator account has been deactivated. Contact another authorized administrator.",
       };
     }
-  }
-
-  // Update last login
-  user.lastLoginAt = new Date().toISOString();
-  const users = getAllUsers();
-  const idx = users.findIndex((u) => u.id === user.id);
-  if (idx !== -1) {
-    users[idx] = user;
-    writeJsonFile(USERS_FILE, users);
+    await recordAdminLoginTimestampAsync(user.id);
+  } else {
+    // Update last login for customer
+    user.lastLoginAt = new Date().toISOString();
+    const users = getAllUsers();
+    const idx = users.findIndex((u) => u.id === user.id);
+    if (idx !== -1) {
+      users[idx] = user;
+      writeJsonFile(USERS_FILE, users);
+    }
   }
 
   const safe = sanitizeUser(user);
@@ -376,13 +524,11 @@ export async function changeUserPassword(
   currentPassword: string,
   newPassword: string
 ): Promise<{ success: boolean; error?: string }> {
-  const users = getAllUsers();
-  const idx = users.findIndex((u) => u.id === userId);
-  if (idx === -1) {
+  const user = await findUserByIdAsync(userId);
+  if (!user) {
     return { success: false, error: "User not found." };
   }
 
-  const user = users[idx];
   const isCurrentValid = verifyPassword(currentPassword, user.salt, user.passwordHash);
   if (!isCurrentValid) {
     return { success: false, error: "Current password is incorrect." };
@@ -393,10 +539,21 @@ export async function changeUserPassword(
     if (strengthErr) {
       return { success: false, error: strengthErr };
     }
+    const { salt, hash } = hashPassword(newPassword);
+    const updated = await updateAdminPasswordAsync(userId, salt, hash);
+    if (!updated) {
+      return { success: false, error: "Failed to update administrator password." };
+    }
+    return { success: true };
   } else if (newPassword.length < 8) {
     return { success: false, error: "New password must be at least 8 characters in length." };
   }
 
+  const users = getAllUsers();
+  const idx = users.findIndex((u) => u.id === userId);
+  if (idx === -1) {
+    return { success: false, error: "User not found." };
+  }
   const { salt, hash } = hashPassword(newPassword);
   users[idx].salt = salt;
   users[idx].passwordHash = hash;

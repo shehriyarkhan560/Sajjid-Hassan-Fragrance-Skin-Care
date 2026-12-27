@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import {
   getServerPaymentVerifications,
   saveServerPaymentVerification,
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 // GET /api/payment-verifications (Admin only)
 export async function GET(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }

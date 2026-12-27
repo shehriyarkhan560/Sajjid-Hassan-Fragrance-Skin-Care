@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import {
   getServerPaymentMethods,
   saveServerPaymentMethod,
@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
 // POST /api/payment-methods (Create or update - Admin only)
 export async function POST(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }
@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
 // DELETE /api/payment-methods?id=... (Admin only)
 export async function DELETE(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }

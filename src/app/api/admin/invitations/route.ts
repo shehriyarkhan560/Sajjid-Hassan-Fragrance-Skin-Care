@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { requireAdminFromRequest } from "@/lib/auth-server";
 import {
   createAdminInvitation,
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 // GET /api/admin/invitations - List all admin invitations (Admin only)
 export async function GET(request: NextRequest) {
-  const auth = requireAdminFromRequest(request);
+  const auth = await requireAdminFromRequest(request);
   if (!auth.authorized) {
     return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
   }
@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
 // POST /api/admin/invitations - Create a single-use expiring Admin invitation
 // Authorized by existing Admin session OR developer x-admin-setup-key header matching ADMIN_INVITE_BOOTSTRAP_KEY
 export async function POST(request: NextRequest) {
-  const adminAuth = requireAdminFromRequest(request);
+  const adminAuth = await requireAdminFromRequest(request);
   const isDeveloperBootstrap = !adminAuth.authorized && verifyDeveloperBootstrapHeader(request);
 
   if (!adminAuth.authorized && !isDeveloperBootstrap) {
@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
 
 // DELETE /api/admin/invitations?id=... - Revoke a pending invitation (Admin only)
 export async function DELETE(request: NextRequest) {
-  const auth = requireAdminFromRequest(request);
+  const auth = await requireAdminFromRequest(request);
   if (!auth.authorized) {
     return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
   }

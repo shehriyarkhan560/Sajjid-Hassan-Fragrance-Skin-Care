@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  findUserByEmail,
+  findAdminByEmailAsync,
   verifyPassword,
   createSessionToken,
   getPasswordFingerprintForUser,
-  recordAdminLoginTimestamp,
+  recordAdminLoginTimestampAsync,
   sanitizeUser,
 } from "@/lib/auth-server";
 import {
@@ -13,23 +13,45 @@ import {
   getIpLockoutStatus,
   recordFailedAdminLogin,
   clearIpLockout,
+  getCloudConfigError,
 } from "@/lib/admin-security";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const ip = getClientIp(request);
-  const lockout = getIpLockoutStatus(ip);
-  return NextResponse.json({
-    success: true,
-    setupRequired: !isAdminSetupCompleted(),
-    lockout,
-  });
+  const cloudErr = getCloudConfigError();
+  if (cloudErr) {
+    return NextResponse.json({ success: false, error: cloudErr }, { status: 500 });
+  }
+
+  try {
+    const ip = getClientIp(request);
+    const [setupCompleted, lockout] = await Promise.all([
+      isAdminSetupCompleted(),
+      getIpLockoutStatus(ip),
+    ]);
+    return NextResponse.json({
+      success: true,
+      setupRequired: !setupCompleted,
+      lockout,
+    });
+  } catch (err: any) {
+    console.error("GET /api/admin/login error:", err);
+    return NextResponse.json(
+      { success: false, error: err?.message || "Database configuration error." },
+      { status: 500 }
+    );
+  }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    if (!isAdminSetupCompleted()) {
+    const cloudErr = getCloudConfigError();
+    if (cloudErr) {
+      return NextResponse.json({ success: false, error: cloudErr }, { status: 500 });
+    }
+
+    if (!(await isAdminSetupCompleted())) {
       return NextResponse.json(
         {
           success: false,
@@ -41,7 +63,7 @@ export async function POST(request: NextRequest) {
     }
 
     const ip = getClientIp(request);
-    const currentLockout = getIpLockoutStatus(ip);
+    const currentLockout = await getIpLockoutStatus(ip);
     if (currentLockout.locked) {
       return NextResponse.json(
         {
@@ -67,7 +89,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const user = findUserByEmail(email);
+    const user = await findAdminByEmailAsync(email);
     const isValidAdmin =
       user &&
       user.role === "admin" &&
@@ -76,7 +98,7 @@ export async function POST(request: NextRequest) {
       verifyPassword(password, user.salt, user.passwordHash);
 
     if (!isValidAdmin) {
-      const lockout = recordFailedAdminLogin(ip);
+      const lockout = await recordFailedAdminLogin(ip);
       return NextResponse.json(
         {
           success: false,
@@ -89,8 +111,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    clearIpLockout(ip);
-    recordAdminLoginTimestamp(user.id);
+    await clearIpLockout(ip);
+    await recordAdminLoginTimestampAsync(user.id);
 
     const safeUser = sanitizeUser(user);
     const token = createSessionToken(safeUser, rememberMe, getPasswordFingerprintForUser(user));
@@ -114,10 +136,10 @@ export async function POST(request: NextRequest) {
     });
 
     return response;
-  } catch (err) {
+  } catch (err: any) {
     console.error("POST /api/admin/login error:", err);
     return NextResponse.json(
-      { success: false, error: "Authentication service error." },
+      { success: false, error: err?.message || "Authentication service error." },
       { status: 500 }
     );
   }

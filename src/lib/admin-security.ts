@@ -2,6 +2,11 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import type { NextRequest } from "next/server";
+import {
+  isSupabaseServerConfigured,
+  hasSupabaseServiceRoleKey,
+  createServerClient,
+} from "@/lib/supabase/server";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const SETUP_STATE_FILE = path.join(DATA_DIR, "admin_setup.json");
@@ -19,6 +24,17 @@ interface IpLockoutRecord {
   ip: string;
   lockedUntil: number; // epoch ms
   lockedAt: number; // epoch ms
+}
+
+export function useSupabaseAdminStore(): boolean {
+  return isSupabaseServerConfigured() && hasSupabaseServiceRoleKey();
+}
+
+export function getCloudConfigError(): string | null {
+  if (process.env.VERCEL === "1" && !useSupabaseAdminStore()) {
+    return "Server not configured: NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set in Vercel Environment Variables.";
+  }
+  return null;
 }
 
 function ensureDataDir(): void {
@@ -48,19 +64,52 @@ function writeJson<T>(filePath: string, data: T): void {
 // ONE-TIME ADMIN SETUP STATE
 // ========================================================
 
-export function getAdminSetupState(): AdminSetupState {
-  return readJson<AdminSetupState>(SETUP_STATE_FILE, { completed: false });
-}
+export async function isAdminSetupCompleted(): Promise<boolean> {
+  if (useSupabaseAdminStore()) {
+    const supabase = createServerClient();
+    const { data, error } = await supabase
+      .from("admin_setup_state")
+      .select("completed")
+      .eq("id", "singleton")
+      .maybeSingle();
 
-export function isAdminSetupCompleted(): boolean {
-  const state = getAdminSetupState();
+    if (error) {
+      console.error("Supabase admin_setup_state read error:", error.message);
+      throw new Error(
+        `Database error checking setup state: ${error.message}. Make sure supabase/migration_v7_admin_auth.sql has been run in Supabase.`
+      );
+    }
+    return data?.completed === true;
+  }
+
+  const state = readJson<AdminSetupState>(SETUP_STATE_FILE, { completed: false });
   return state.completed === true;
 }
 
-export function markAdminSetupCompleted(adminUserId: string): void {
+export async function markAdminSetupCompleted(adminUserId: string): Promise<void> {
+  const completedAt = new Date().toISOString();
+
+  if (useSupabaseAdminStore()) {
+    const supabase = createServerClient();
+    const { error } = await supabase.from("admin_setup_state").upsert(
+      {
+        id: "singleton",
+        completed: true,
+        completed_at: completedAt,
+        admin_user_id: adminUserId,
+      },
+      { onConflict: "id" }
+    );
+    if (error) {
+      console.error("Supabase admin_setup_state write error:", error.message);
+      throw new Error(`Database error saving setup state: ${error.message}`);
+    }
+    return;
+  }
+
   writeJson<AdminSetupState>(SETUP_STATE_FILE, {
     completed: true,
-    completedAt: new Date().toISOString(),
+    completedAt,
     adminUserId,
   });
 }
@@ -110,7 +159,7 @@ export function getClientIp(request: NextRequest): string {
   return "127.0.0.1";
 }
 
-function readActiveLockouts(): Record<string, IpLockoutRecord> {
+function readActiveLockoutsLocal(): Record<string, IpLockoutRecord> {
   const raw = readJson<Record<string, IpLockoutRecord>>(LOCKOUTS_FILE, {});
   const now = Date.now();
   const active: Record<string, IpLockoutRecord> = {};
@@ -130,15 +179,42 @@ function readActiveLockouts(): Record<string, IpLockoutRecord> {
   return active;
 }
 
-export function getIpLockoutStatus(ip: string): {
+export async function getIpLockoutStatus(ip: string): Promise<{
   locked: boolean;
   lockedUntil: number | null;
   remainingSeconds: number;
-} {
-  const lockouts = readActiveLockouts();
-  const rec = lockouts[ip];
+}> {
   const now = Date.now();
 
+  if (useSupabaseAdminStore()) {
+    const supabase = createServerClient();
+    const { data, error } = await supabase
+      .from("admin_ip_lockouts")
+      .select("locked_until")
+      .eq("ip", ip)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Supabase admin_ip_lockouts read error:", error.message);
+      return { locked: false, lockedUntil: null, remainingSeconds: 0 };
+    }
+    if (!data?.locked_until) {
+      return { locked: false, lockedUntil: null, remainingSeconds: 0 };
+    }
+    const lockedUntil = new Date(data.locked_until).getTime();
+    if (lockedUntil <= now) {
+      await supabase.from("admin_ip_lockouts").delete().eq("ip", ip);
+      return { locked: false, lockedUntil: null, remainingSeconds: 0 };
+    }
+    return {
+      locked: true,
+      lockedUntil,
+      remainingSeconds: Math.max(1, Math.ceil((lockedUntil - now) / 1000)),
+    };
+  }
+
+  const lockouts = readActiveLockoutsLocal();
+  const rec = lockouts[ip];
   if (!rec || rec.lockedUntil <= now) {
     return { locked: false, lockedUntil: null, remainingSeconds: 0 };
   }
@@ -151,21 +227,32 @@ export function getIpLockoutStatus(ip: string): {
   };
 }
 
-export function recordFailedAdminLogin(ip: string): {
+export async function recordFailedAdminLogin(ip: string): Promise<{
   locked: true;
   lockedUntil: number;
   remainingSeconds: number;
-} {
-  const lockouts = readActiveLockouts();
+}> {
   const now = Date.now();
   const lockedUntil = now + ADMIN_LOCKOUT_DURATION_MS;
 
-  lockouts[ip] = {
-    ip,
-    lockedAt: now,
-    lockedUntil,
-  };
-  writeJson(LOCKOUTS_FILE, lockouts);
+  if (useSupabaseAdminStore()) {
+    const supabase = createServerClient();
+    const { error } = await supabase.from("admin_ip_lockouts").upsert(
+      {
+        ip,
+        locked_at: new Date(now).toISOString(),
+        locked_until: new Date(lockedUntil).toISOString(),
+      },
+      { onConflict: "ip" }
+    );
+    if (error) {
+      console.error("Supabase admin_ip_lockouts write error:", error.message);
+    }
+  } else {
+    const lockouts = readActiveLockoutsLocal();
+    lockouts[ip] = { ip, lockedAt: now, lockedUntil };
+    writeJson(LOCKOUTS_FILE, lockouts);
+  }
 
   return {
     locked: true,
@@ -174,8 +261,14 @@ export function recordFailedAdminLogin(ip: string): {
   };
 }
 
-export function clearIpLockout(ip: string): void {
-  const lockouts = readActiveLockouts();
+export async function clearIpLockout(ip: string): Promise<void> {
+  if (useSupabaseAdminStore()) {
+    const supabase = createServerClient();
+    await supabase.from("admin_ip_lockouts").delete().eq("ip", ip);
+    return;
+  }
+
+  const lockouts = readActiveLockoutsLocal();
   if (lockouts[ip]) {
     delete lockouts[ip];
     writeJson(LOCKOUTS_FILE, lockouts);

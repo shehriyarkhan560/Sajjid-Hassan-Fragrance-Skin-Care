@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { isSupabaseServerConfigured, createServerClient } from "@/lib/supabase/server";
 import { Review } from "@/types";
 import { getAllReviews, saveProductReview } from "@/lib/store";
@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
     const showAll = searchParams.get("all") === "true"; // For admin dashboard
 
     if (showAll) {
-      const auth = requireAdminFromRequest(request);
+      const auth = await requireAdminFromRequest(request);
       if (!auth.authorized) {
         return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
       }
@@ -132,7 +132,7 @@ export async function POST(request: NextRequest) {
 // PATCH /api/reviews (Approve / Reject review - Admin only)
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }
@@ -171,7 +171,7 @@ export async function PATCH(request: NextRequest) {
 // DELETE /api/reviews?id=... (Admin only)
 export async function DELETE(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json({ success: false, error: auth.error }, { status: auth.status || 401 });
     }

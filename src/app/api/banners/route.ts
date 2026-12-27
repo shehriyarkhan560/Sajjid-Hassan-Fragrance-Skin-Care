@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import {
@@ -93,7 +93,7 @@ export async function GET() {
 // POST /api/banners - Upsert banner (Admin only)
 export async function POST(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json(
         { success: false, error: auth.error },
@@ -202,7 +202,7 @@ export async function POST(request: NextRequest) {
 // DELETE /api/banners?id=... (Admin only)
 export async function DELETE(request: NextRequest) {
   try {
-    const auth = requireAdminFromRequest(request);
+    const auth = await requireAdminFromRequest(request);
     if (!auth.authorized) {
       return NextResponse.json(
         { success: false, error: auth.error },
