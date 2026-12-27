@@ -91,9 +91,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json();
       if (res.ok && data.success && data.user) {
         setUser(data.user);
-        if (data.token) {
+        if (data.token && data.user.role !== "admin") {
           setToken(data.token);
           localStorage.setItem(AUTH_TOKEN_KEY, data.token);
+        } else if (data.user.role === "admin") {
+          setToken(null);
+          localStorage.removeItem(AUTH_TOKEN_KEY);
         }
         localStorage.setItem(AUTH_USER_KEY, JSON.stringify(data.user));
         if (data.user.addresses) setAddresses(data.user.addresses);
@@ -121,9 +124,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json();
       if (res.ok && data.success && data.user) {
         setUser(data.user);
-        if (data.token) {
+        if (data.token && data.user.role !== "admin") {
           setToken(data.token);
           localStorage.setItem(AUTH_TOKEN_KEY, data.token);
+        } else if (data.user.role === "admin") {
+          setToken(null);
+          localStorage.removeItem(AUTH_TOKEN_KEY);
         }
         localStorage.setItem(AUTH_USER_KEY, JSON.stringify(data.user));
         setIsLoading(false);
@@ -189,6 +195,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch("/api/auth/profile", {
         method: "PATCH",
         headers,
+        credentials: "same-origin",
         body: JSON.stringify({
           action: "change_password",
           currentPassword,

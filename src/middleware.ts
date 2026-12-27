@@ -2,10 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 
 const PUBLIC_ADMIN_PATHS = new Set([
   "/admin/login",
+  "/admin/setup",
   "/admin/accept-invite",
   "/admin/verify-email",
-  "/admin/forgot-password",
-  "/admin/reset-password",
   "/admin/confirm-email",
 ]);
 const ADMIN_LOGIN_PATH = "/admin/login";

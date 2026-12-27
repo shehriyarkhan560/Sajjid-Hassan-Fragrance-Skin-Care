@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { loginCustomer } from "@/lib/auth-server";
+import { loginCustomer, findUserByEmail } from "@/lib/auth-server";
+import {
+  getClientIp,
+  getIpLockoutStatus,
+  recordFailedAdminLogin,
+  clearIpLockout,
+} from "@/lib/admin-security";
 
-// Basic in-memory sliding-window rate limiter to mitigate brute-force login attempts
+// Basic in-memory sliding-window rate limiter for customer login attempts
 const loginAttempts = new Map<string, number[]>();
 const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 const MAX_ATTEMPTS = 10;
@@ -34,12 +40,28 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const ip =
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      request.headers.get("x-real-ip") ||
-      "unknown";
-    const rateKey = `${ip}:${String(email).trim().toLowerCase()}`;
+    const ip = getClientIp(request);
+    const cleanEmail = String(email).trim().toLowerCase();
+    const targetUser = findUserByEmail(cleanEmail);
 
+    // Enforce strict 30-min IP lockout if targeting an admin account
+    if (targetUser?.role === "admin") {
+      const lockout = getIpLockoutStatus(ip);
+      if (lockout.locked) {
+        return NextResponse.json(
+          {
+            success: false,
+            locked: true,
+            lockedUntil: lockout.lockedUntil,
+            remainingSeconds: lockout.remainingSeconds,
+            error: "Too many failed attempts. Administrator login is locked for 30 minutes.",
+          },
+          { status: 429 }
+        );
+      }
+    }
+
+    const rateKey = `${ip}:${cleanEmail}`;
     if (isRateLimited(rateKey)) {
       return NextResponse.json(
         {
@@ -50,23 +72,42 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = await loginCustomer({ email, password, rememberMe });
+    const result = await loginCustomer({ email: cleanEmail, password, rememberMe });
     if (!result.success) {
+      if (targetUser?.role === "admin") {
+        const lockout = recordFailedAdminLogin(ip);
+        return NextResponse.json(
+          {
+            success: false,
+            locked: true,
+            lockedUntil: lockout.lockedUntil,
+            remainingSeconds: lockout.remainingSeconds,
+            error: "Invalid email or password. Login is locked for 30 minutes.",
+          },
+          { status: 429 }
+        );
+      }
       return NextResponse.json({ success: false, error: result.error }, { status: 401 });
     }
 
     clearRateLimit(rateKey);
+    if (result.user?.role === "admin") {
+      clearIpLockout(ip);
+    }
 
+    // Never expose admin session token in JSON body (HttpOnly cookie only)
+    const isAdmin = result.user?.role === "admin";
     const response = NextResponse.json({
       success: true,
       user: result.user,
-      token: result.token,
+      ...(isAdmin ? {} : { token: result.token }),
     });
 
     if (result.token) {
       const isHttps =
         request.headers.get("x-forwarded-proto") === "https" ||
-        request.url.startsWith("https://");
+        request.url.startsWith("https://") ||
+        process.env.NODE_ENV === "production";
       const maxAge = rememberMe ? 7 * 24 * 60 * 60 : 12 * 60 * 60;
       response.cookies.set("sh_auth_token", result.token, {
         httpOnly: true,
@@ -78,7 +119,7 @@ export async function POST(request: NextRequest) {
     }
 
     return response;
-  } catch (err: any) {
+  } catch (err) {
     console.error("POST /api/auth/login error:", err);
     return NextResponse.json(
       { success: false, error: "Authentication service error. Please check server configuration." },

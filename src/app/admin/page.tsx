@@ -1223,11 +1223,15 @@ export default function AdminDashboardPage() {
             <Store className="w-3.5 h-3.5" /> View Live Store
           </Link>
           <button
-            onClick={logout}
-            className="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1 p-2 rounded-xl border border-rose-500/30 hover:border-rose-400"
+            onClick={async () => {
+              await logout();
+              window.location.href = "/admin/login";
+            }}
+            className="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-500/30 hover:border-rose-400"
             title="Log out of admin"
           >
             <LogOut className="w-4 h-4" />
+            <span className="hidden sm:inline font-semibold">Logout</span>
           </button>
         </div>
       </header>

@@ -210,6 +210,10 @@ export function AdminSecurityTab() {
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (newPwd.length < 8) {
+      showNotice("err", "New password must be at least 8 characters long.");
+      return;
+    }
     if (newPwd !== confirmNewPwd) {
       showNotice("err", "New passwords do not match.");
       return;
@@ -525,9 +529,10 @@ export function AdminSecurityTab() {
             <input
               type="password"
               required
+              minLength={8}
               value={newPwd}
               onChange={(e) => setNewPwd(e.target.value)}
-              placeholder="Min. 10 chars, A-Z, a-z, 0-9"
+              placeholder="Min. 8 characters"
               className="w-full bg-brand-ivory-light border border-brand-beige rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-brand-gold"
             />
           </div>

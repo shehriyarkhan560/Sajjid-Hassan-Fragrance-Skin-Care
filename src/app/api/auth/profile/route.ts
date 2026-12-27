@@ -4,6 +4,8 @@ import {
   findUserById,
   updateUserProfile,
   changeUserPassword,
+  createSessionToken,
+  getUserPasswordFingerprint,
   sanitizeUser,
 } from "@/lib/auth-server";
 
@@ -14,7 +16,13 @@ function getAuthenticatedUserId(request: NextRequest): string | null {
   const token = cookieToken || headerToken;
   if (!token) return null;
   const session = verifySessionToken(token);
-  return session?.userId || null;
+  if (!session?.userId) return null;
+  const user = findUserById(session.userId);
+  if (!user) return null;
+  if (session.fp && session.fp !== getUserPasswordFingerprint(user)) {
+    return null;
+  }
+  return session.userId;
 }
 
 export async function PATCH(request: NextRequest) {
@@ -38,7 +46,27 @@ export async function PATCH(request: NextRequest) {
       if (!res.success) {
         return NextResponse.json({ success: false, error: res.error }, { status: 400 });
       }
-      return NextResponse.json({ success: true, message: "Password updated successfully." });
+      const updatedUser = findUserById(userId);
+      const response = NextResponse.json({ success: true, message: "Password updated successfully." });
+      if (updatedUser) {
+        const newToken = createSessionToken(
+          sanitizeUser(updatedUser),
+          false,
+          getUserPasswordFingerprint(updatedUser)
+        );
+        const isHttps =
+          request.headers.get("x-forwarded-proto") === "https" ||
+          request.url.startsWith("https://") ||
+          process.env.NODE_ENV === "production";
+        response.cookies.set("sh_auth_token", newToken, {
+          httpOnly: true,
+          secure: isHttps,
+          sameSite: "lax",
+          maxAge: 12 * 60 * 60,
+          path: "/",
+        });
+      }
+      return response;
     }
 
     // Default: update profile details

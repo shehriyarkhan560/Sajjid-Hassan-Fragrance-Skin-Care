@@ -69,6 +69,17 @@ export function getUserPasswordFingerprint(user: UserRecord): string {
   return getPasswordFingerprint(user);
 }
 
+export const getPasswordFingerprintForUser = getUserPasswordFingerprint;
+
+export function recordAdminLoginTimestamp(userId: string): void {
+  const users = getAllUsers();
+  const idx = users.findIndex((u) => u.id === userId);
+  if (idx !== -1) {
+    users[idx].lastLoginAt = new Date().toISOString();
+    writeJsonFile(USERS_FILE, users);
+  }
+}
+
 export function validateAdminPasswordStrength(password: string): string | null {
   if (!password || password.length < 8) {
     return "Administrator password must be at least 8 characters long.";

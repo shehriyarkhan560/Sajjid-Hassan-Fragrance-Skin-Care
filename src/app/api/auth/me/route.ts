@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionToken, findUserById, sanitizeUser, getUserSavedAddresses } from "@/lib/auth-server";
+import { verifySessionToken, findUserById, sanitizeUser, getUserSavedAddresses, getUserPasswordFingerprint } from "@/lib/auth-server";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +38,9 @@ export async function GET(request: NextRequest) {
       return unauthorizedResponse();
     }
     if (user.role === "admin" && (user.isActive === false || user.emailVerified === false)) {
+      return unauthorizedResponse();
+    }
+    if (session.fp && session.fp !== getUserPasswordFingerprint(user)) {
       return unauthorizedResponse();
     }
 
