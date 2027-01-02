@@ -92,6 +92,26 @@ video {
   animation: fadeIn 0.2s ease-out forwards;
 }
 
+/* Subtle scroll fade-up for homepage sections */
+.sh-fade-up {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.55s ease-out, transform 0.55s ease-out;
+}
+
+.sh-fade-up.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-fade-up {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
 /* ─────────────────────────────────── */
 /* HEADER — NO OVERFLOW CLIP!          */
 /* ─────────────────────────────────── */

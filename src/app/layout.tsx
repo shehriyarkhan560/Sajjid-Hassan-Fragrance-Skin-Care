@@ -54,7 +54,7 @@ export default function RootLayout({
           <WishlistProvider>
             <CartProvider>
               <Header />
-              <main className="flex-grow">{children}</main>
+              <main className="flex-grow min-w-0 w-full overflow-x-clip">{children}</main>
               <Footer />
               <CartDrawer />
               <FloatingWhatsApp />

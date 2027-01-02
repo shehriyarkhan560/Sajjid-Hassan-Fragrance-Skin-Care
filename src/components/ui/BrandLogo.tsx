@@ -30,12 +30,12 @@ export function BrandLogo({
   }[size];
 
   const content = (
-    <div className={`relative inline-flex items-center transition-transform duration-300 hover:scale-105 select-none ${className}`}>
+    <div className={`relative inline-flex items-center max-w-full transition-transform duration-300 hover:scale-105 select-none ${className}`}>
       {/* Official Brand Logo */}
       <img
         src={logoSrc}
         alt="SAJID HASSAN – FRAGRANCE & SKIN CARE"
-        className={`${sizeClasses} object-contain drop-shadow-sm`}
+        className={`${sizeClasses} max-w-full object-contain drop-shadow-sm`}
         loading="eager"
       />
     </div>
@@ -46,7 +46,7 @@ export function BrandLogo({
   }
 
   return (
-    <Link href="/" className="inline-block" title="SAJID HASSAN – FRAGRANCE & SKIN CARE">
+    <Link href="/" className="inline-block max-w-full" title="SAJID HASSAN – FRAGRANCE & SKIN CARE">
       {content}
     </Link>
   );

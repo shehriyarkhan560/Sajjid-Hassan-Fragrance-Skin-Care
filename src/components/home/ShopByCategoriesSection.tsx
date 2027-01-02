@@ -24,9 +24,12 @@ export function ShopByCategoriesSection({ categories = [] }: ShopByCategoriesSec
       className="py-8 sm:py-11 bg-brand-ivory border-b border-brand-beige/40"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h2 className="text-center font-sans text-xs sm:text-sm font-medium uppercase tracking-[0.24em] text-brand-espresso/80 mb-6 sm:mb-8">
-          SHOP BY CATEGORY
-        </h2>
+        <div className="mb-6 sm:mb-8 text-center">
+          <h2 className="font-sans text-xs sm:text-sm font-medium uppercase tracking-[0.24em] text-brand-espresso/80">
+            SHOP BY CATEGORY
+          </h2>
+          <div aria-hidden="true" className="w-10 h-0.5 bg-brand-gold/85 mx-auto mt-2 rounded-full" />
+        </div>
 
         <div className="overflow-x-auto no-scrollbar pb-2">
           <div className="mx-auto w-max min-w-full flex flex-nowrap items-start justify-center gap-5 sm:gap-7 px-1">
@@ -38,14 +41,14 @@ export function ShopByCategoriesSection({ categories = [] }: ShopByCategoriesSec
                   href={href}
                   className="group w-[90px] sm:w-[116px] flex-shrink-0 flex flex-col items-center text-center"
                 >
-                  {/* Single clean circular outline with enlarged prominent image inside */}
-                  <div className="relative w-[88px] h-[88px] sm:w-[114px] sm:h-[114px] rounded-full border border-neutral-300/85 bg-[#F6F5F1] overflow-hidden shadow-sm transition-all duration-300 group-hover:border-brand-gold">
+                  {/* Single clean circular outline with thin gold ring, soft shadow & zoom */}
+                  <div className="relative w-[88px] h-[88px] sm:w-[114px] sm:h-[114px] rounded-full border border-brand-gold/55 ring-1 ring-brand-gold/20 bg-[#F6F5F1] overflow-hidden shadow-md transition-all duration-300 group-hover:border-brand-gold group-hover:ring-brand-gold/45 group-hover:shadow-gold group-active:scale-95">
                     <Image
                       src={cat.image || "/images/products/french-perfume-1.jpg"}
                       alt={cat.name}
                       fill
                       sizes="120px"
-                      className="object-cover object-center scale-[1.12] transition-transform duration-500 group-hover:scale-[1.18]"
+                      className="object-cover object-center scale-[1.12] transition-transform duration-500 group-hover:scale-[1.2] group-active:scale-[1.2]"
                     />
                   </div>
 

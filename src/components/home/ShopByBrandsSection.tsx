@@ -54,16 +54,16 @@ export function ShopByBrandsSection({ brands, products }: ShopByBrandsSectionPro
             ref={scrollRef}
             className="overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth pb-1"
           >
-            <div className="mx-auto w-max min-w-full flex flex-nowrap items-start justify-center gap-5 sm:gap-6 lg:gap-7 px-2">
+            <div className="mx-auto w-max min-w-full flex flex-nowrap items-start justify-center gap-4 sm:gap-5 lg:gap-6 px-2 py-2">
               {activeBrands.map((brand) => {
                 const count = getBrandMatchedProducts(brand, products).length;
                 return (
                   <Link
                     key={brand.id}
                     href={`/products?brand=${encodeURIComponent(brand.name)}`}
-                    className="group w-[132px] sm:w-[148px] lg:w-[154px] flex-shrink-0 snap-start flex flex-col items-center text-center"
+                    className="group w-[132px] sm:w-[148px] lg:w-[154px] flex-shrink-0 snap-start flex flex-col items-center text-center rounded-2xl bg-white border border-brand-beige/65 shadow-sm hover:shadow-md hover:border-brand-gold/55 hover:-translate-y-1 transition-all duration-300 p-3 sm:p-4"
                   >
-                    <div className="relative w-full h-[108px] sm:h-[122px] flex items-center justify-center mb-3">
+                    <div className="relative w-full h-[96px] sm:h-[110px] flex items-center justify-center mb-2.5">
                       <img
                         src={brand.image || "/images/sections/brands/sajid-hassan.png"}
                         alt={`${brand.name} perfumes`}

@@ -37,14 +37,14 @@ export function ShopByGenderSection({ genders, products }: ShopByGenderSectionPr
               <Link
                 key={item.id}
                 href={`/products?gender=${encodeURIComponent(item.slug)}`}
-                className="group relative w-[78%] xs:w-[70%] sm:w-[54%] md:w-full flex-shrink-0 snap-start aspect-[4/3.6] sm:aspect-[4/3.8] rounded-xl sm:rounded-2xl overflow-hidden bg-brand-black shadow-sm hover:shadow-luxury transition-all duration-300"
+                className="group relative w-[78%] xs:w-[70%] sm:w-[54%] md:w-full flex-shrink-0 snap-start aspect-[4/3.6] sm:aspect-[4/3.8] rounded-xl sm:rounded-2xl overflow-hidden bg-brand-black border border-brand-gold/45 hover:border-brand-gold shadow-sm hover:shadow-luxury transition-all duration-300"
               >
                 <Image
                   src={item.image || "/images/sections/genders/unisex.jpg"}
                   alt={item.title}
                   fill
                   sizes="(max-width: 768px) 78vw, 33vw"
-                  className="object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                  className="object-cover object-center transition-transform duration-1000 ease-out group-hover:scale-105"
                 />
 
                 {/* Top-left product count pill matching reference */}

@@ -17,6 +17,7 @@ import { ShopByNotesSection } from "@/components/home/ShopByNotesSection";
 import { ScentBySeasonSection } from "@/components/home/ScentBySeasonSection";
 import { WhyChooseSection } from "@/components/home/WhyChooseSection";
 import { OceanMallStoreSection } from "@/components/home/OceanMallStoreSection";
+import { ScrollFadeUp } from "@/components/ui/ScrollFadeUp";
 
 export default function HomePage() {
   const [products, setProducts] = useState<Product[]>(() =>
@@ -190,16 +191,24 @@ export default function HomePage() {
       <PromotionalBannerSlider />
 
       {/* Customize Your Perfume Strip */}
-      <CustomizePerfumeSection />
+      <ScrollFadeUp>
+        <CustomizePerfumeSection />
+      </ScrollFadeUp>
 
       {/* Admin-ordered & visibility-controlled storefront sections */}
-      {sections.map((s) => s.node)}
+      {sections.map((s) =>
+        s.node ? <ScrollFadeUp key={s.key}>{s.node}</ScrollFadeUp> : null
+      )}
 
       {/* Compact Why Choose Sajid Hassan Section */}
-      <WhyChooseSection />
+      <ScrollFadeUp>
+        <WhyChooseSection />
+      </ScrollFadeUp>
 
       {/* Small Ocean Mall Store Section */}
-      <OceanMallStoreSection />
+      <ScrollFadeUp>
+        <OceanMallStoreSection />
+      </ScrollFadeUp>
     </div>
   );
 }
