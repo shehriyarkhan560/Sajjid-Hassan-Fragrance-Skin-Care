@@ -79,11 +79,28 @@ export async function isAdminSetupCompleted(): Promise<boolean> {
         `Database error checking setup state: ${error.message}. Make sure supabase/migration_v7_admin_auth.sql has been run in Supabase.`
       );
     }
-    return data?.completed === true;
+    if (data?.completed === true) {
+      return true;
+    }
+
+    // Extra safety: if any admin account already exists in admin_accounts, lock setup permanently.
+    const { count, error: countError } = await supabase
+      .from("admin_accounts")
+      .select("id", { count: "exact", head: true });
+    if (countError) {
+      console.error("Supabase admin_accounts count error:", countError.message);
+      throw new Error(
+        `Database error checking admin accounts: ${countError.message}. Make sure supabase/migration_v7_admin_auth.sql has been run in Supabase.`
+      );
+    }
+    return (count ?? 0) > 0;
   }
 
   const state = readJson<AdminSetupState>(SETUP_STATE_FILE, { completed: false });
-  return state.completed === true;
+  if (state.completed === true) return true;
+
+  const users = readJson<Array<{ role?: string }>>(path.join(DATA_DIR, "users.json"), []);
+  return users.some((u) => u.role === "admin");
 }
 
 export async function markAdminSetupCompleted(adminUserId: string): Promise<void> {

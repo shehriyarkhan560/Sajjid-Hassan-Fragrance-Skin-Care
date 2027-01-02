@@ -5,6 +5,8 @@ import type { NextRequest } from "next/server";
 import {
   findUserByEmail,
   findUserById,
+  findAdminByIdAsync,
+  findUserByEmailAsync,
   getAllUsers,
   saveAllUsers,
   hashPassword,
@@ -13,6 +15,7 @@ import {
   UserRecord,
   sanitizeUser,
 } from "@/lib/auth-server";
+import { useSupabaseAdminStore } from "@/lib/admin-security";
 import { createServerClient, isSupabaseServerConfigured } from "@/lib/supabase/server";
 import { getEmailDeliveryStatus, sendTransactionalEmail } from "@/lib/email-server";
 import { recordAdminAuditLog } from "@/lib/audit-store";
@@ -777,7 +780,7 @@ export async function requestAdminEmailChange(params: {
   newEmail: string;
   appUrl: string;
 }) {
-  const user = findUserById(params.adminUserId);
+  const user = await findAdminByIdAsync(params.adminUserId);
   if (!user || user.role !== "admin") {
     return { success: false, error: "Administrator account not found." };
   }
@@ -793,7 +796,7 @@ export async function requestAdminEmailChange(params: {
   if (cleanNewEmail === user.email.toLowerCase()) {
     return { success: false, error: "New email address must be different from your current email." };
   }
-  const existing = findUserByEmail(cleanNewEmail);
+  const existing = await findUserByEmailAsync(cleanNewEmail);
   if (existing) {
     return { success: false, error: "That email address is already registered to another account." };
   }
@@ -802,10 +805,6 @@ export async function requestAdminEmailChange(params: {
   const tokenHash = hashOpaqueToken(rawToken);
   const nowIso = new Date().toISOString();
   const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-
-  const changes = readJson<AdminEmailChangeRecord[]>(EMAIL_CHANGES_FILE, []).map((c) =>
-    c.userId === user.id && c.status === "pending" ? { ...c, status: "cancelled" as const } : c
-  );
 
   const rec: AdminEmailChangeRecord = {
     id: `echg-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`,
@@ -817,23 +816,35 @@ export async function requestAdminEmailChange(params: {
     status: "pending",
     createdAt: nowIso,
   };
-  changes.unshift(rec);
-  writeJson(EMAIL_CHANGES_FILE, changes);
 
-  if (isSupabaseServerConfigured()) {
-    try {
-      const supabase = createServerClient();
-      await supabase.from("admin_email_changes").insert({
-        id: rec.id,
-        user_id: rec.userId,
-        old_email: rec.oldEmail,
-        new_email: rec.newEmail,
-        token_hash: rec.tokenHash,
-        expires_at: rec.expiresAt,
-        status: "pending",
-        created_at: rec.createdAt,
-      });
-    } catch {}
+  if (useSupabaseAdminStore()) {
+    const supabase = createServerClient();
+    await supabase
+      .from("admin_email_changes")
+      .update({ status: "cancelled" })
+      .eq("user_id", user.id)
+      .eq("status", "pending");
+
+    const { error } = await supabase.from("admin_email_changes").insert({
+      id: rec.id,
+      user_id: rec.userId,
+      old_email: rec.oldEmail,
+      new_email: rec.newEmail,
+      token_hash: rec.tokenHash,
+      expires_at: rec.expiresAt,
+      status: "pending",
+      created_at: rec.createdAt,
+    });
+    if (error) {
+      console.error("Supabase admin_email_changes insert error:", error.message);
+      throw new Error(`Database error saving email change request: ${error.message}`);
+    }
+  } else {
+    const changes = readJson<AdminEmailChangeRecord[]>(EMAIL_CHANGES_FILE, []).map((c) =>
+      c.userId === user.id && c.status === "pending" ? { ...c, status: "cancelled" as const } : c
+    );
+    changes.unshift(rec);
+    writeJson(EMAIL_CHANGES_FILE, changes);
   }
 
   const confirmUrl = `${params.appUrl}/admin/confirm-email?token=${encodeURIComponent(rawToken)}`;
@@ -872,6 +883,68 @@ export async function confirmAdminEmailChange(rawToken: string) {
   }
 
   const tokenHash = hashOpaqueToken(rawToken);
+  const nowIso = new Date().toISOString();
+
+  if (useSupabaseAdminStore()) {
+    const supabase = createServerClient();
+    const { data: rec, error } = await supabase
+      .from("admin_email_changes")
+      .select("*")
+      .eq("token_hash", tokenHash)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Supabase admin_email_changes read error:", error.message);
+      return { success: false, error: "Database error verifying email change link." };
+    }
+
+    if (!rec || rec.status !== "pending") {
+      return { success: false, error: "Email confirmation link is invalid or already used." };
+    }
+    if (new Date(rec.expires_at).getTime() <= Date.now()) {
+      return { success: false, error: "Email confirmation link has expired." };
+    }
+
+    const duplicate = await findUserByEmailAsync(rec.new_email);
+    if (duplicate && duplicate.id !== rec.user_id) {
+      return { success: false, error: "The target email address is already in use." };
+    }
+
+    const adminUser = await findAdminByIdAsync(rec.user_id);
+    if (!adminUser) {
+      return { success: false, error: "Administrator account not found." };
+    }
+
+    const { error: updateAdminError } = await supabase
+      .from("admin_accounts")
+      .update({
+        email: rec.new_email.trim().toLowerCase(),
+        email_verified: true,
+        updated_at: nowIso,
+      })
+      .eq("id", rec.user_id);
+
+    if (updateAdminError) {
+      console.error("Supabase admin_accounts email update error:", updateAdminError.message);
+      return { success: false, error: `Failed to update email: ${updateAdminError.message}` };
+    }
+
+    await supabase
+      .from("admin_email_changes")
+      .update({ status: "confirmed", confirmed_at: nowIso })
+      .eq("token_hash", tokenHash);
+
+    await recordAdminAuditLog({
+      actorEmail: rec.new_email,
+      action: "CONFIRM_ADMIN_EMAIL_CHANGE",
+      entityType: "admin_user",
+      entityId: rec.user_id,
+      summary: `Confirmed Admin email change from ${rec.old_email} to ${rec.new_email}`,
+    });
+
+    return { success: true, newEmail: rec.new_email };
+  }
+
   const changes = readJson<AdminEmailChangeRecord[]>(EMAIL_CHANGES_FILE, []);
   const rec = changes.find((c) => c.tokenHash === tokenHash);
 
@@ -893,7 +966,6 @@ export async function confirmAdminEmailChange(rawToken: string) {
     return { success: false, error: "Administrator account not found." };
   }
 
-  const nowIso = new Date().toISOString();
   users[idx].email = rec.newEmail;
   users[idx].emailVerified = true;
   users[idx].updatedAt = nowIso;
@@ -902,16 +974,6 @@ export async function confirmAdminEmailChange(rawToken: string) {
   rec.status = "confirmed";
   rec.confirmedAt = nowIso;
   writeJson(EMAIL_CHANGES_FILE, changes);
-
-  if (isSupabaseServerConfigured()) {
-    try {
-      const supabase = createServerClient();
-      await supabase
-        .from("admin_email_changes")
-        .update({ status: "confirmed", confirmed_at: nowIso })
-        .eq("token_hash", tokenHash);
-    } catch {}
-  }
 
   await recordAdminAuditLog({
     actorEmail: rec.newEmail,
@@ -928,7 +990,30 @@ export async function confirmAdminEmailChange(rawToken: string) {
 // 5. TEAM MANAGEMENT (AUTHORIZED ADMINS ONLY)
 // ========================================================
 
-export function listAdminUsers(): Array<UserProfile & { createdAt: string; lastLoginAt?: string }> {
+export async function listAdminUsers(): Promise<
+  Array<UserProfile & { createdAt: string; lastLoginAt?: string }>
+> {
+  if (useSupabaseAdminStore()) {
+    const supabase = createServerClient();
+    const { data, error } = await supabase
+      .from("admin_accounts")
+      .select("*")
+      .order("created_at", { ascending: true });
+    if (!error && Array.isArray(data)) {
+      return data.map((row: any) => ({
+        id: row.id,
+        email: row.email,
+        fullName: row.full_name || "Administrator",
+        phone: row.phone || "",
+        role: "admin" as const,
+        emailVerified: row.email_verified !== false,
+        isActive: row.is_active !== false,
+        createdAt: row.created_at || new Date().toISOString(),
+        lastLoginAt: row.last_login_at || undefined,
+      }));
+    }
+  }
+
   return getAllUsers()
     .filter((u) => u.role === "admin")
     .map((u) => ({
@@ -944,6 +1029,32 @@ export async function toggleAdminAccountActive(actorId: string, targetId: string
   if (actorId === targetId && !isActive) {
     return { success: false, error: "You cannot deactivate your own active administrator account." };
   }
+
+  if (useSupabaseAdminStore()) {
+    const supabase = createServerClient();
+    const target = await findAdminByIdAsync(targetId);
+    if (!target) {
+      return { success: false, error: "Administrator account not found." };
+    }
+    const { error } = await supabase
+      .from("admin_accounts")
+      .update({ is_active: isActive, updated_at: new Date().toISOString() })
+      .eq("id", targetId);
+    if (error) {
+      return { success: false, error: `Failed to update administrator status: ${error.message}` };
+    }
+    target.isActive = isActive;
+    const actor = await findAdminByIdAsync(actorId);
+    await recordAdminAuditLog({
+      actorEmail: actor?.email || actorId,
+      action: isActive ? "ACTIVATE_ADMIN_ACCOUNT" : "DEACTIVATE_ADMIN_ACCOUNT",
+      entityType: "admin_user",
+      entityId: targetId,
+      summary: `${isActive ? "Activated" : "Deactivated"} administrator ${target.email}`,
+    });
+    return { success: true, user: sanitizeUser(target) };
+  }
+
   const users = getAllUsers();
   const idx = users.findIndex((u) => u.id === targetId && u.role === "admin");
   if (idx === -1) {

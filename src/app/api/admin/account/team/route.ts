@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   }
   return NextResponse.json({
     success: true,
-    admins: listAdminUsers(),
+    admins: await listAdminUsers(),
     currentUserId: auth.userId,
   });
 }
@@ -36,7 +36,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json(result, { status: 400 });
     }
 
-    return NextResponse.json({ success: true, user: result.user, admins: listAdminUsers() });
+    return NextResponse.json({ success: true, user: result.user, admins: await listAdminUsers() });
   } catch (err: any) {
     console.error("PATCH /api/admin/account/team error:", err);
     return NextResponse.json(
