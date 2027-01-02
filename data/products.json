@@ -1,5 +1,40 @@
 [
   {
+    "id": "prod-1798872654866",
+    "name": "CHARCOL FACE WASH",
+    "slug": "charcol-face-wash",
+    "brand": "DR RASHEEL",
+    "category": "Skin Care",
+    "categorySlug": "skin-care",
+    "subcategory": "Face Wash",
+    "subcategorySlug": "face-wash",
+    "productType": "CHARCOL",
+    "productTypeSlug": "charcol",
+    "noteIds": [],
+    "seasonIds": [],
+    "isCustomizable": false,
+    "price": 999,
+    "compareAtPrice": 1750,
+    "discountPercentage": 43,
+    "stockQuantity": 15,
+    "shortDescription": "best face wash for oily skin",
+    "description": "good product",
+    "images": [
+      "/images/products/1798872578302_0_nbcx9_charchol_dr_rasheel.jpg",
+      "/images/products/1798872578308_1_8u04e_charcol_dr_rasheell_3.jpg",
+      "/images/products/1798872578311_2_nc7z9_dr_rasheel_charcol2.jpg"
+    ],
+    "displayOrder": 30,
+    "isBestSeller": false,
+    "isNewArrival": true,
+    "isFeatured": true,
+    "isActive": true,
+    "details": {
+      "origin": "Karachi Luxury Studio",
+      "concentration": "Eau de Parfum"
+    }
+  },
+  {
     "id": "prod-sample-fr-01",
     "name": "Élixir De Grasse Eau De Parfum",
     "slug": "elixir-de-grasse-eau-de-parfum",

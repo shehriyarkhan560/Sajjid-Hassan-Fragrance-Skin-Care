@@ -1,5 +1,15 @@
 [
   {
+    "id": "aud-1798872655009-shz0e",
+    "actorEmail": "shehriyarkhan560@gmail.com",
+    "actorRole": "admin",
+    "action": "UPDATE_PRODUCT",
+    "entityType": "product",
+    "entityId": "prod-1798872654866",
+    "summary": "Saved product \"CHARCOL FACE WASH\" (Rs. 999, stock: 15, notes: 0, seasons: 0)",
+    "createdAt": "2027-01-02T06:50:55.009Z"
+  },
+  {
     "id": "aud-1797678472210-00cay",
     "actorEmail": "admin@sajidhassan.pk",
     "actorRole": "admin",
